@@ -18,7 +18,6 @@ Norsk fergeplanlegger for bilturer. Skriv inn hvor du skal — appen finner rute
 - **Velg avgang** — de neste fergeavgangene vises som chips i tidslinjen; velg en annen og hele planen regnes om
 - **Rutetabell neste døgn** — fungerer over midnatt, morgendagens avganger merket «I MORGEN»
 - **Neste ferge** — søk opp en fergekai og se neste avganger med nedtelling, uten å planlegge rute
-- **Prisestimat** — AutoPASS-basert estimat per kryssing, justert for kjøretøytype (bil / el-bil / MC / over 6 m)
 - **Via-punkt**, **min posisjon** (GPS), **favoritter og nylige søk**, **delbare lenker** (hele ruten i URL-en)
 - **Laget for mobil og iPad** — fullskjerm på mobil (også liggende), og på iPad (begge veier) og PC liste til venstre og stort kart til høyre
 - **Installerbar PWA** — legg til på hjemskjerm, med offline-fallback via service worker
@@ -40,7 +39,7 @@ Rutingen prøves i rekkefølgen **TomTom → Google → OSRM**.
 
 **TomTom** går via `api/route.js`, en serverless-funksjon som holder nøkkelen på serveren og svarer i samme format som OSRM. Sett den opp slik: lag en gratis nøkkel på [developer.tomtom.com](https://developer.tomtom.com/), legg den inn som miljøvariabelen `TOMTOM_KEY` i Vercel-prosjektet (Settings → Environment Variables) og deploy på nytt. Appen sender med avreisetidspunktet (`Kl.`), ankomsttidspunktet (`Ankomst kl.`) eller «nå» (`Nå`, `Innen kl.`), så kjøretiden tar hensyn til rushtid. Uten nøkkel svarer funksjonen 503, og appen går rett videre til Google/OSRM resten av økten. Et søk bruker 2–8 TomTom-kall (hovedrute, ferjefri rute, eventuelt bom-/motorveifrie ruter og omveier via fergekaier) — sjekk at det passer med gratiskvoten.
 
-**Kartet** bruker TomTom (lys stil og trafikkflyt live) når `api/config.js` gir ut en kartnøkkel fra miljøvariabelen `TOMTOM_MAP_KEY`, ellers Kartverkets grå topokart. Kartfliser hentes rett fra nettleseren, så denne nøkkelen *er* synlig for brukerne — bruk derfor en egen nøkkel, ikke `TOMTOM_KEY`, og begrens den til appens domene hvis TomTom-kontoen tillater det. Den ligger ikke i repoet (som er offentlig) og kan byttes i Vercel uten kodeendring. Nøkkelen huskes på enheten, så kartet vises med TomTom også offline og uten et ekstra hopp ved neste besøk. Flisene er 512 px (en fjerdedel så mange forespørsler som 256 px), men kart + trafikk teller begge mot TomTom-kvoten.
+**Kartet** bruker TomTom (lys stil og trafikkflyt live) når `api/config.js` gir ut en kartnøkkel fra miljøvariabelen `TOMTOM_MAP_KEY`, ellers Kartverkets grå topokart (med OpenStreetMap som reserve hvis Kartverket-flisene ikke laster). Kartfliser hentes rett fra nettleseren, så denne nøkkelen *er* synlig for brukerne — bruk derfor en egen nøkkel, ikke `TOMTOM_KEY`, og begrens den til appens domene hvis TomTom-kontoen tillater det. Den ligger ikke i repoet (som er offentlig) og kan byttes i Vercel uten kodeendring. Nøkkelen huskes på enheten, så kartet vises med TomTom også offline og uten et ekstra hopp ved neste besøk. Flisene er 512 px (en fjerdedel så mange forespørsler som 256 px), men kart + trafikk teller begge mot TomTom-kvoten.
 
 Øvrige kall gjøres direkte fra nettleseren. Kall som flere rutealternativer deler (fergekai-oppslag, rutetider, kaier i korridoren) caches i økten, og rutegeometri hentes som kodet polylinje, så ett søk Bergen–Ålesund koster 33 forespørsler / 1,6 MB i stedet for 54 / 5,2 MB — et nytt søk på samme tur koster 8. Google-ruting aktiveres med en API-nøkkel (Maps JavaScript API + Directions API): åpne appen én gang med `?gkey=DIN_NØKKEL` (lagres lokalt i nettleseren), eller sett `GOOGLE_KEY_DEFAULT` i `index.html` for alle brukere. Husk å begrense nøkkelen til appens domene i Google Cloud Console. Uten nøkkel brukes OSRM.
 
@@ -54,7 +53,7 @@ Feil lagres på enheten **og** sendes til `/api/log` — en liten serverless-fun
 
 Forespørsels-URL-er kortes ned til vert + sti før logging, siden de inneholder koordinater. Endepunktet er åpent, så det tar bare POST, avviser kropper over 4 KB, og logger kun de feltene appen sender — avkortet.
 
-> **Merk:** Fergeprisene er *estimater* beregnet fra kryssingens lengde (lineær tilpasning mot publiserte AutoPASS-takster) og merkes «estimat» i appen. OSRM-demoserveren har ingen oppetidsgaranti; ved jevn bruk bør rutingen flyttes til en betalt tjeneste eller egen OSRM-instans.
+> **Merk:** OSRM-demoserveren har ingen oppetidsgaranti; ved jevn bruk bør rutingen flyttes til en betalt tjeneste eller egen OSRM-instans.
 
 ## Teknisk
 

@@ -29,7 +29,7 @@ async function load(mapcfg, theme) {
     return { all: t.map(x => x.url), on: t.filter(x => x.on).map(x => ({ url: x.url, opts: x.opts })) };
   });
 }
-const host = u => u.includes('cache.kartverket.no') ? 'kartverket' : u.includes('/traffic/') ? 'traffic' : u.includes('api.tomtom.com/map') ? 'tomtom' : u;
+const host = u => u.includes('cache.kartverket.no') ? 'kartverket' : u.includes('tile.openstreetmap.org') ? 'osm' : u.includes('/traffic/') ? 'traffic' : u.includes('api.tomtom.com/map') ? 'tomtom' : u;
 const kinds = list => list.map(x => host(x.url || x)).sort().join('+');
 
 // 1. no map key on the deployment → Kartverket, as before
@@ -62,6 +62,26 @@ console.log('key removed → Kartverket again:', kinds(t.on) === 'kartverket' ? 
 await load({ tomtomMapKey: 'map-key' }, 'light');
 t = await load(undefined, 'light');
 console.log('no answer keeps last key:', kinds(t.on) === 'tomtom+traffic' ? 'OK' : 'FAIL ' + kinds(t.on));
+
+// 7. Kartverket tiles failing → OpenStreetMap instead of a blank map, reported
+t = await load({ tomtomMapKey: null }, 'light');
+const swapped = await p.evaluate(() => {
+  const kv = (window.__tiles || []).filter(x => x.on && x.url.includes('kartverket')).pop();
+  kv.layer.fire('tileload');
+  const before = (window.__tiles || []).filter(x => x.on).map(x => x.url);
+  return { before };
+});
+console.log('one good tile → stays on Kartverket:', swapped.before.some(u => u.includes('kartverket')) ? 'OK' : 'FAIL');
+await p.goto(BASE, { waitUntil: 'domcontentloaded' });
+await p.evaluate(() => localStorage.removeItem('fn_errors'));
+t = await load({ tomtomMapKey: null }, 'light');
+const fell = await p.evaluate(() => {
+  const kv = (window.__tiles || []).filter(x => x.on && x.url.includes('kartverket')).pop();
+  for (let i = 0; i < 3; i++) kv.layer.fire('tileerror');
+  return { on: (window.__tiles || []).filter(x => x.on).map(x => x.url), log: localStorage.getItem('fn_errors') || '' };
+});
+console.log('Kartverket down → OSM:', fell.on.length === 1 && fell.on[0].includes('tile.openstreetmap.org') ? 'OK' : 'FAIL ' + JSON.stringify(fell.on));
+console.log('failure reported:', fell.log.includes('Kartverket') ? 'OK' : 'FAIL');
 
 console.log(errors.length ? 'PAGE ERRORS:\n' + errors.join('\n') : 'no page errors');
 await browser.close();
