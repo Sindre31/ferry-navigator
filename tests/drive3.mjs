@@ -19,8 +19,10 @@ for (const v of ['0','5','10']) {
   const c = await p.locator(`div:text-is("${v}")`).count();
   if (c < 1) console.log(`FAIL preset ${v} missing`);
 }
-const defMargin = await p.locator('text=Buffer 5 min').count();
-console.log('default buffer:', defMargin >= 1 ? 'OK 5 min' : 'FAIL');
+// default 5 min: highlighted in the panel, not spelled out in the time pill
+const defSel = await p.locator('[data-buffer="5"]').evaluate(el => el.style.background);
+const pillQuiet = (await p.locator('text=/Buffer \\d+ min/').count()) === 0;
+console.log('default buffer:', defSel.includes('acc') && pillQuiet ? 'OK 5 min' : 'FAIL ' + defSel);
 
 const inputs = p.locator('input[type=text]');
 await inputs.nth(0).fill('Bergen');

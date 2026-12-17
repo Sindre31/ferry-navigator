@@ -9,7 +9,7 @@ await p.goto('http://127.0.0.1:8741/index.html', { waitUntil: 'domcontentloaded'
 await p.evaluate(() => localStorage.clear());
 await p.reload({ waitUntil: 'domcontentloaded' });
 await p.waitForSelector('input[type=text]');
-await when(p, 'Kl.', { time: '12:00' }); // depart exactly at 12:00
+await when(p, 'Avreise', { time: '12:00' }); // depart exactly at 12:00
 const inputs = p.locator('input[type=text]');
 await inputs.nth(0).fill('Bergen');
 await p.locator('text=Bergen, Vestland').first().click();

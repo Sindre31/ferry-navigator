@@ -6,20 +6,16 @@ Norsk fergeplanlegger for bilturer. Skriv inn hvor du skal — appen finner rute
 
 ## Funksjoner
 
-- **Enkel som en reiseplanlegger** — skriv inn Fra og Til, så kommer reiseforslagene rett under, uten noen søkeknapp. Hvert forslag viser avreise – ankomst, reisetid og etappene som en rad: 🚗 kjøring › ⛴ fergesamband med avgangstid › 🚗 kjøring, pluss «Dra om 12 min» og eventuelle avvik. Trykk på et forslag for hele tidslinjen; tid og fergebuffer ligger bak hver sin knapp over listen, og listen oppdateres når du endrer dem. Fanene er **Reise** og **Avganger**
+- **Enkel som Ruter** — skriv bare hvor du skal: Fra er «Min posisjon» som standard, og reiseforslagene kommer rett under, uten søkeknapp. Hvert forslag viser avreise – ankomst, reisetid og etappene som en rad: 🚗 kjøring › ⛴ fergesamband med avgangstid › 🚗 kjøring, pluss «Dra om 12 min» og eventuelle avvik. Én knapp («Dra nå ▾») styrer tid og tid på kaia. Fanene er **Reise** og **Avganger**; under Avganger ligger fergene på reisen din ett trykk unna
 - **Alle ferger i Norge** — fergekryssinger oppdages automatisk fra rutedata (OpenStreetMap), ingen hardkodet sambandsliste
 - **Sanntids rutetider** fra Entur, inkludert driftsavvik og innstilte avganger
-- **Fire tidsmodus** — velg hvordan turen skal tidsettes:
-  - **Nå** — beste rute akkurat nå; du drar dette minuttet
-  - **Innen kl.** — appen finner det beste avreisetidspunktet mellom nå og klokkeslettet (minst mulig venting)
-  - **Kl.** — du drar presis på klokkeslettet, eventuell venting havner på fergekaia
-  - **Ankomst kl.** — baklengs-planlegging: seneste avreise som gir ankomst i tide
+- **Tre tidsmodus** — Nå, Avreise (du drar presis på klokkeslettet) og Ankomst (seneste avreise som gir ankomst i tide). «Innen kl.» og via-punkt finnes fortsatt for delte lenker, men ikke på skjermen
 - **Rutealternativer** — ferge vs. kjøre rundt når begge er realistiske, som trykkbare kort og linjer på kartet. Parallelle fergekorridorer (f.eks. E39 over Anda–Lote) hentes fram ved å prøve ruter via fergekaiene i korridoren, og alternativer skilles på geografi — ikke på reisetid — så to ulike veier som tar like lang tid ikke slås sammen. Bare reelle valg vises: alternativer som tar mye lengre tid enn det beste filtreres bort
 - **Velg avgang** — de neste fergeavgangene vises som chips i tidslinjen; velg en annen og hele planen regnes om
 - **Enkel reiseside** — avreise, ankomst og en kort tidslinje («På kaia 11:30 · 20 min overfart»). Kartet viser ruta uten tidsbobler og kan åpnes i **fullskjerm** (knappen øverst til høyre)
 - **Rutetabell neste døgn** — fungerer over midnatt, morgendagens avganger merket «I MORGEN»
 - **Neste ferge** — søk opp en fergekai og se neste avganger med nedtelling, uten å planlegge rute
-- **Via-punkt**, **min posisjon** (GPS), **favoritter og nylige søk**, **delbare lenker** (hele ruten i URL-en)
+- **Min posisjon** (GPS), **favoritter og nylige søk**, **delbare lenker** (hele ruten i URL-en)
 - **Laget for mobil og iPad** — fullskjerm på mobil (også liggende), og på iPad (begge veier) og PC liste til venstre og stort kart til høyre
 - **Installerbar PWA** — legg til på hjemskjerm, med offline-fallback via service worker
 - Bare norsk og lyst tema — ingen innstillinger å forholde seg til
