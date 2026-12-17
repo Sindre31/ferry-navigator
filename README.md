@@ -11,9 +11,9 @@ Norsk fergeplanlegger for bilturer. Skriv inn hvor du skal — appen finner rute
 - **Alle ferger i Norge** — fergekryssinger oppdages automatisk fra rutedata (OpenStreetMap), ingen hardkodet sambandsliste
 - **Sanntids rutetider** fra Entur, inkludert driftsavvik og innstilte avganger
 - **Tre tidsmodus** — Nå, Avreise (du drar presis på klokkeslettet) og Ankomst (seneste avreise som gir ankomst i tide). «Innen kl.» og via-punkt finnes fortsatt for delte lenker, men ikke på skjermen
-- **Rutealternativer** — ferge vs. kjøre rundt når begge er realistiske, som trykkbare kort og linjer på kartet. Parallelle fergekorridorer (f.eks. E39 over Anda–Lote) hentes fram ved å prøve ruter via fergekaiene i korridoren, og alternativer skilles på geografi — ikke på reisetid — så to ulike veier som tar like lang tid ikke slås sammen. Bare reelle valg vises: alternativer som tar mye lengre tid enn det beste filtreres bort
+- **Rutealternativer** — ferge vs. kjøre rundt når begge er realistiske, som trykkbare kort og linjer med reisetid på kartet. Parallelle fergekorridorer (f.eks. E39 over Anda–Lote) hentes fram ved å prøve ruter via fergekaiene i korridoren, og alternativer skilles på geografi — ikke på reisetid — så to ulike veier som tar like lang tid ikke slås sammen. Bare reelle valg vises: alternativer som tar mye lengre tid enn det beste filtreres bort
 - **Velg avgang** — de neste fergeavgangene vises som knapper under hver fergeetappe; velg en annen og hele planen regnes om
-- **Rene kart** — ruta uten tidsbobler; fullskjermknappen øverst til høyre skjuler arket helt
+- **Alternativene på kartet med tid** — når det finnes flere ruter, får hver rute en etikett med reisetid og antall ferger (den valgte er mørk). Etikettene plasseres der rutene skiller lag, så de ikke havner oppå hverandre. Trykk på en annen rute eller etikett for å bytte reise. Fullskjermknappen øverst til høyre skjuler arket helt
 - **Rutetabell neste døgn** — fra «Rutetider» på fergeetappen; fungerer over midnatt, morgendagens avganger merket «I MORGEN»
 - **Min posisjon** (GPS), **favoritter og nylige søk**, **delbare lenker** (hele ruten i URL-en)
 - **Laget for mobil og iPad** — fullskjerm på mobil (også liggende), og på iPad (begge veier) og PC liste til venstre og stort kart til høyre
