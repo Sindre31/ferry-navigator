@@ -23,8 +23,12 @@ await search(p);
 
 // 1. live vessel marker on results map (mock returns one WATER vehicle)
 await p.waitForTimeout(600);
-const vessel = await p.evaluate(() => (window.__badges || []).some(h => h.includes('data-vessel')));
-console.log('live vessel on results map:', vessel ? 'OK drawn' : 'FAIL');
+const vessel = await p.evaluate(() => (window.__badges || []).filter(h => h.includes('data-vessel')).length);
+console.log('live vessel on results map:', vessel >= 1 ? 'OK drawn' : 'FAIL');
+// only the boat on this crossing: no duplicate, no boat elsewhere in the box, no stale report
+const perDraw = await p.evaluate(() => { const b = window.__badges || []; let last = 0; b.forEach((h, i) => { if (h.includes('data-vessel')) last = i; });
+  let n = 0; for (let i = last; i >= 0 && b[i].includes('data-vessel'); i--) n++; return n; });
+console.log('only boats on the route:', perDraw === 1 ? 'OK 1' : 'FAIL ' + perDraw);
 
 // 2. offline persistence: reload → plan restored without replanning
 await p.reload({ waitUntil: 'domcontentloaded' });
