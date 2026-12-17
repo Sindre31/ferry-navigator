@@ -1,5 +1,5 @@
 // TomTom base map + traffic layer: used when /api/config hands out a map
-// key, remembered for the next visit, CARTO otherwise, dark style in dark mode.
+// key, remembered for the next visit, CARTO otherwise; always the light style.
 import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
 const browser = await chromium.launch();
 const errors = [];
@@ -50,9 +50,9 @@ console.log('TomTom credited:', base && base.opts.attribution === '© TomTom' ? 
 t = await load({ tomtomMapKey: 'map-key' }, 'light');
 console.log('remembered key → no CARTO flash:', !t.all.some(u => host(u) === 'carto') ? 'OK' : 'FAIL ' + kinds(t.all));
 
-// 4. dark mode → night map + dark traffic
+// 4. an old dark-mode choice left in storage no longer matters
 t = await load({ tomtomMapKey: 'map-key' }, 'dark');
-console.log('dark style:', t.on.some(x => x.url.includes('/basic/night/')) && t.on.some(x => x.url.includes('/flow/relative0-dark/')) ? 'OK' : 'FAIL ' + JSON.stringify(t.on.map(x => x.url)));
+console.log('old dark setting ignored:', t.on.some(x => x.url.includes('/basic/main/')) && t.on.some(x => x.url.includes('/flow/relative0/')) ? 'OK' : 'FAIL ' + JSON.stringify(t.on.map(x => x.url)));
 
 // 5. key removed from the deployment → back to CARTO
 t = await load({ tomtomMapKey: null }, 'light');

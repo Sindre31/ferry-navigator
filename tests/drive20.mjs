@@ -20,7 +20,8 @@ const arrival = () => p.evaluate(() => {
 });
 const toMin = s => +s.slice(0, 2) * 60 + +s.slice(3, 5);
 const nowMin = await p.evaluate(() => {
-  const t = [...document.querySelectorAll('span')].find(e => /^\d\d:\d\d$/.test(e.textContent)).textContent;
+  // the app's own clock (Oslo time; follows any clock shim on the page)
+  const t = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Oslo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date());
   return +t.slice(0, 2) * 60 + +t.slice(3, 5);
 });
 
@@ -33,8 +34,8 @@ const backToPlan = () => toSearch(p);
 
 // 0. light theme is the default, "Nå" is the default mode
 await openWhen(p);
-const theme = await p.evaluate(() => document.documentElement.dataset.theme);
-console.log('default theme:', theme === 'light' ? 'OK light' : 'FAIL ' + theme);
+const bg = await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
+console.log('light colours:', bg === '#F5F7FA' ? 'OK light' : 'FAIL ' + bg);
 const nowSel = await p.locator('div:text-is("Nå")').first().evaluate(el => el.style.background);
 console.log('default mode:', nowSel.includes('acc') ? 'OK Nå selected' : 'FAIL ' + nowSel);
 console.log('no time field in Nå mode:', (await p.locator('input[type=time]').count()) === 0 ? 'OK' : 'FAIL');
