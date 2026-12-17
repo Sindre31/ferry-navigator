@@ -1048,9 +1048,9 @@ const mapConfig=fetch('/api/config').then(r=>r.ok?r.json():null).catch(()=>null)
   return c?{tomtomMapKey:c.tomtomMapKey||null}:{tomtomMapKey:cachedMapKey()};
 });
 function baseLayers(key){
-  // Kartverket's grey topo map: free, no key, made for Norway. (CARTO now
+  // Kartverket's colour topo map: free, no key, made for Norway. (CARTO now
   // stamps "API key required" across its tiles.) Note the {y}/{x} order.
-  if(!key)return[L.tileLayer('https://cache.kartverket.no/v1/wmts/1.0.0/topograatone/default/webmercator/{z}/{y}/{x}.png',
+  if(!key)return[L.tileLayer('https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png',
     {maxZoom:19,maxNativeZoom:18,attribution:'© Kartverket'})];
   const k=encodeURIComponent(key);
   // 512 px tiles a zoom level up: same detail, a quarter of the tile requests

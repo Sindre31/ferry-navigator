@@ -44,7 +44,7 @@ Testene forventer `index.html` med:
 | drive21 | Avvist Google-nøkkel: fallback til OSRM + melding |
 | drive22 | Feillogg: fangst, visning, kopiering, tømming, sending til /api/log |
 | drive23 | TomTom-ruting: brukes først, får avreise-/ankomsttid, reserve uten nøkkel og ved feil |
-| drive24 | TomTom-kart + trafikklag: nøkkel fra /api/config, huskes, alltid lys stil, Kartverket uten nøkkel, OSM hvis Kartverket feiler |
+| drive24 | TomTom-kart + trafikklag: nøkkel fra /api/config, huskes, alltid lys stil, Kartverket i farger uten nøkkel, OSM hvis Kartverket feiler |
 | apilog | `api/log.js` uten nettleser: gyldige og ugyldige kall, avkorting, død webhook |
 | apiroute | `api/route.js` uten nettleser: validering, nøkkel på serveren, TomTom → OSRM-format, feilkoder |
 
