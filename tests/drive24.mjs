@@ -1,5 +1,5 @@
 // TomTom base map + traffic layer: used when /api/config hands out a map
-// key, remembered for the next visit, CARTO otherwise; always the light style.
+// key, remembered for the next visit, Kartverket otherwise; always the light style.
 import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
 const browser = await chromium.launch();
 const errors = [];
@@ -29,14 +29,14 @@ async function load(mapcfg, theme) {
     return { all: t.map(x => x.url), on: t.filter(x => x.on).map(x => ({ url: x.url, opts: x.opts })) };
   });
 }
-const host = u => u.includes('cartocdn') ? 'carto' : u.includes('/traffic/') ? 'traffic' : u.includes('api.tomtom.com/map') ? 'tomtom' : u;
+const host = u => u.includes('cache.kartverket.no') ? 'kartverket' : u.includes('/traffic/') ? 'traffic' : u.includes('api.tomtom.com/map') ? 'tomtom' : u;
 const kinds = list => list.map(x => host(x.url || x)).sort().join('+');
 
-// 1. no map key on the deployment → CARTO, as before
+// 1. no map key on the deployment → Kartverket, as before
 let t = await load(undefined, 'light');
-console.log('no key → CARTO:', kinds(t.on) === 'carto' ? 'OK' : 'FAIL ' + kinds(t.on));
+console.log('no key → Kartverket:', kinds(t.on) === 'kartverket' ? 'OK' : 'FAIL ' + kinds(t.on));
 
-// 2. key handed out → TomTom light + traffic flow, CARTO taken down
+// 2. key handed out → TomTom light + traffic flow, Kartverket taken down
 t = await load({ tomtomMapKey: 'map-key' }, 'light');
 const base = t.on.find(x => host(x.url) === 'tomtom'), traffic = t.on.find(x => host(x.url) === 'traffic');
 console.log('key → TomTom + traffic:', kinds(t.on) === 'tomtom+traffic' ? 'OK' : 'FAIL ' + kinds(t.on));
@@ -46,17 +46,17 @@ console.log('key + 512 px tiles:', base && base.url.includes('key=map-key') && t
 console.log('traffic drawn above the map:', traffic && traffic.opts.zIndex > 1 ? 'OK' : 'FAIL');
 console.log('TomTom credited:', base && base.opts.attribution === '© TomTom' ? 'OK' : 'FAIL');
 
-// 3. next visit draws TomTom straight away — no CARTO detour
+// 3. next visit draws TomTom straight away — no Kartverket detour
 t = await load({ tomtomMapKey: 'map-key' }, 'light');
-console.log('remembered key → no CARTO flash:', !t.all.some(u => host(u) === 'carto') ? 'OK' : 'FAIL ' + kinds(t.all));
+console.log('remembered key → no Kartverket flash:', !t.all.some(u => host(u) === 'kartverket') ? 'OK' : 'FAIL ' + kinds(t.all));
 
 // 4. an old dark-mode choice left in storage no longer matters
 t = await load({ tomtomMapKey: 'map-key' }, 'dark');
 console.log('old dark setting ignored:', t.on.some(x => x.url.includes('/basic/main/')) && t.on.some(x => x.url.includes('/flow/relative0/')) ? 'OK' : 'FAIL ' + JSON.stringify(t.on.map(x => x.url)));
 
-// 5. key removed from the deployment → back to CARTO
+// 5. key removed from the deployment → back to Kartverket
 t = await load({ tomtomMapKey: null }, 'light');
-console.log('key removed → CARTO again:', kinds(t.on) === 'carto' ? 'OK' : 'FAIL ' + kinds(t.on));
+console.log('key removed → Kartverket again:', kinds(t.on) === 'kartverket' ? 'OK' : 'FAIL ' + kinds(t.on));
 
 // 6. offline (no answer at all) keeps the last known key
 await load({ tomtomMapKey: 'map-key' }, 'light');
