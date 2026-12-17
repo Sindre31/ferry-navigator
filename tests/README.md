@@ -24,10 +24,10 @@ Testene forventer `index.html` med:
 |---|---|
 | drive.mjs | Mobil fullskjerm, planlegging, deling, delt lenke, SW |
 | drive2 | Rutealternativer, bytte, fergenavn A–B |
-| drive4 | Min posisjon, via-punkt, pris, avvik, favoritter |
+| drive4 | Min posisjon, via-punkt, ingen pris, avvik, favoritter |
 | drive5 | Avreisemodus, ingen språk-/temabryter, avgangschips, neste ferge |
 | drive6 | Velg avgang frem/tilbake |
-| drive7 | Kjøretøytype-pris (velger i resultatfoten) |
+| drive7 | Ingen pris eller kjøretøyvelger; foten har Del + Rutetider |
 | drive8 | Slider fjernet, tidsinput, favoritter-persistens |
 | drive9 | −5 min buffer |
 | drive10 | Kaiankomst, favoritter fra/til, standardmodus |
@@ -44,7 +44,7 @@ Testene forventer `index.html` med:
 | drive21 | Avvist Google-nøkkel: fallback til OSRM + melding |
 | drive22 | Feillogg: fangst, visning, kopiering, tømming, sending til /api/log |
 | drive23 | TomTom-ruting: brukes først, får avreise-/ankomsttid, reserve uten nøkkel og ved feil |
-| drive24 | TomTom-kart + trafikklag: nøkkel fra /api/config, huskes, alltid lys stil, tilbake til Kartverket uten nøkkel |
+| drive24 | TomTom-kart + trafikklag: nøkkel fra /api/config, huskes, alltid lys stil, Kartverket uten nøkkel, OSM hvis Kartverket feiler |
 | apilog | `api/log.js` uten nettleser: gyldige og ugyldige kall, avkorting, død webhook |
 | apiroute | `api/route.js` uten nettleser: validering, nøkkel på serveren, TomTom → OSRM-format, feilkoder |
 

@@ -1,7 +1,7 @@
 <script>
 (function(){
   // Minimal Leaflet stub (CDN blocked in test env) — exercises MapView code paths
-  const layer={addTo(){return this;},on(){return this;},getBounds(){return {};},setLatLng(){return this;}};
+  const layer={addTo(){return this;},on(ev,f){((this._h=this._h||{})[ev]=this._h[ev]||[]).push(f);return this;},fire(ev){((this._h||{})[ev]||[]).forEach(f=>f());return this;},getBounds(){return {};},setLatLng(){return this;}};
   window.L={
     map:()=>{const m={_h:{},remove(){(m._h.unload||[]).forEach(f=>f());},fitBounds(){},setView(){},getZoom(){return 12;},
       on(ev,f){(m._h[ev]=m._h[ev]||[]).push(f);return m;},

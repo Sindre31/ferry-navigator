@@ -32,11 +32,9 @@ await p.screenshot({ path: SHOT + '/9-plan-via.png' });
 await search(p);
 console.log('via route planned: OK');
 
-// 3. Real fare estimate (5 km crossing → 60+5*20=160)
-const fare = await p.locator('text=≈160 kr').count();
-console.log('fare estimate:', fare >= 1 ? 'OK ≈160 kr' : 'FAIL');
-const estLabel = await p.locator('text=Fergetakst · estimat').count();
-console.log('fare label:', estLabel >= 1 ? 'OK' : 'FAIL');
+// 3. no price shown (left out to keep the screen simple)
+const fare = await p.locator('text=/\\d+ kr/').count() + await p.locator('text=Fergetakst · estimat').count();
+console.log('no price:', fare === 0 ? 'OK' : 'FAIL ' + fare);
 
 // 4. Alert shown on ferry step
 const alert = await p.locator('text=Redusert kapasitet').count();

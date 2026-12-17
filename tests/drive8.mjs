@@ -38,14 +38,6 @@ const arrTxt = await p.evaluate(() => ([...document.querySelectorAll('span')].fi
 const arrMin = arrTxt ? +arrTxt.slice(8, 10) * 60 + +arrTxt.slice(11, 13) : 1e9;
 console.log('arrive-by uses time input:', arrMin <= 17 * 60 + 30 ? 'OK ' + arrTxt + ' ≤ requested 17:30' : 'FAIL ' + arrTxt);
 
-// 4. price tap → vehicle picker → EV halves price
-await p.locator('text=≈160 kr').click();
-await p.waitForSelector('text=⚡ El-bil', { timeout: 5000 });
-await p.locator('text=⚡ El-bil').click();
-await p.waitForTimeout(300);
-const evFare = await p.locator('text=≈80 kr').count();
-console.log('price → vehicle picker:', evFare >= 1 ? 'OK ≈80 kr after EV' : 'FAIL');
-await p.screenshot({ path: SHOT + '/17-price-vehicle.png' });
 
 // 5. favorites-only persistence: not starred → gone after reload
 await p.reload({ waitUntil: 'domcontentloaded' });

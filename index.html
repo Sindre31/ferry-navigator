@@ -1060,14 +1060,38 @@ function baseLayers(key){
       {...o,opacity:.9,zIndex:2})
   ];
 }
+// OpenStreetMap's own tiles: the stand-in when Kartverket's do not arrive
+const OSM_TILES='https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+let kartverketDown=false; // once it fails on this device, go straight to OSM
 function addBaseMap(map){
   let key=cachedMapKey(),layers=baseLayers(key),gone=false;
+  // Kartverket failing (blocked, down, throttled) must not leave a blank map:
+  // a few failed tiles before any arrives → swap to OSM, and report it
+  const guard=()=>{
+    if(key||!layers[0]||!layers[0].on)return;
+    let ok=0,bad=0;
+    const toOsm=add=>{
+      if(add)try{map.removeLayer(layers[0]);}catch(e){}
+      layers=[L.tileLayer(OSM_TILES,{maxZoom:19,attribution:'© OpenStreetMap'})];
+      if(add)layers[0].addTo(map);
+    };
+    if(kartverketDown){toOsm(false);return;}
+    layers[0].on('tileload',()=>{ok++;});
+    layers[0].on('tileerror',()=>{
+      if(++bad<3||ok||kartverketDown||gone)return;
+      kartverketDown=true;
+      logError('kart','Kartverket-fliser lastet ikke, bytter til OpenStreetMap');
+      toOsm(true);
+    });
+  };
+  guard();
   layers.forEach(l=>l.addTo(map));
   if(map.on)map.on('unload',()=>{gone=true;});
   mapConfig.then(c=>{
     if(gone||!c||c.tomtomMapKey===key)return;
     layers.forEach(l=>{try{map.removeLayer(l);}catch(e){}});
     key=c.tomtomMapKey;layers=baseLayers(key);
+    guard();
     layers.forEach(l=>l.addTo(map));
   });
 }
@@ -1401,12 +1425,8 @@ function ResultsScreen({results,selIdx,result,mode,margin,timeMin,shared,vehicle
   const R=result||results[selIdx];
   // Arrive-by mode: arriving later than requested is flagged in red
   const late=mode==='arrive'&&R.arrive>timeMin;
-  const [vehOpen,setVehOpen]=useState(false);
   const [bestOpen,setBestOpen]=useState(false);
   const bestRows=R.numFerries?bestDepartures(results[selIdx],margin):[];
-  // Fare recomputed live from the chosen vehicle type
-  const cost=R.ferries.reduce((s,f)=>s+(f.km!=null?ferryFare(f.km,vehicle):f.fare),0);
-  const vehIcon={car:'🚗',ev:'⚡',mc:'🏍',long:'🚐'}[vehicle]||'🚗';
   // In browser mode the map lives in its own pane, so the sheet is the whole
   // screen: no rounded lip over the map and no drag handle.
   const sheetShell=wide
@@ -1506,24 +1526,12 @@ function ResultsScreen({results,selIdx,result,mode,margin,timeMin,shared,vehicle
           )
         ))
       ),
-      // Footer (price opens the vehicle picker)
-      // marginTop:auto keeps the fare row at the foot of the panel when the
-      // timeline is short, sticky keeps it there when it scrolls
+      // Footer: share and timetables. marginTop:auto keeps it at the foot of
+      // the panel when the timeline is short, sticky keeps it there on scroll
       h('div',{style:{position:'sticky',bottom:0,background:'var(--sheet)',borderTop:'1px solid var(--border2)',marginTop:'auto',paddingTop:4}},
-        vehOpen&&h('div',{style:{display:'flex',gap:6,padding:'10px 0 2px',flexWrap:'wrap'}},
-          [['car','🚗',T.vehCar],['ev','⚡',T.vehEv],['mc','🏍',T.vehMc],['long','🚐',T.vehLong]].map(([k,ic,lb])=>
-            h('div',{key:k,onClick:()=>{on('vehicle',k);setVehOpen(false);},
-              style:{padding:'8px 12px',borderRadius:10,fontSize:12,fontWeight:700,cursor:'pointer',whiteSpace:'nowrap',
-                background:vehicle===k?ACC:PANEL,color:vehicle===k?'var(--onacc)':'var(--txt)',border:'1px solid '+(vehicle===k?ACC:'var(--border)')}},ic+' '+lb))
-        ),
         h('div',{style:{display:'flex',alignItems:'center',gap:12,padding:'12px 0 20px'}},
-        h('div',{onClick:R.numFerries?()=>setVehOpen(v=>!v):undefined,style:{flex:1,cursor:R.numFerries?'pointer':'default'}},
-          h('div',{style:{fontFamily:"'JetBrains Mono',monospace",fontSize:20,fontWeight:700}},R.numFerries?'≈'+cost+' kr':'0 kr',
-            R.numFerries?h('span',{style:{fontSize:13,marginLeft:7}},vehIcon+(vehOpen?' ▴':' ▾')):null),
-          h('div',{style:{fontSize:11,color:MUT}},R.costBreak)
-        ),
         h('div',{onClick:()=>on('share'),style:{padding:'14px 18px',borderRadius:16,background:PANEL,border:'1px solid '+(shared?ACC:'var(--border)'),color:shared?ACC:'var(--txt)',fontSize:14,fontWeight:700,fontFamily:"'Space Grotesk',sans-serif",cursor:'pointer',whiteSpace:'nowrap'}},shared?T.copied:T.share),
-        R.numFerries>0&&h('div',{onClick:()=>on('openTT',0),style:{padding:'14px 22px',borderRadius:16,background:ACC,color:'var(--onacc)',fontSize:14,fontWeight:700,fontFamily:"'Space Grotesk',sans-serif",cursor:'pointer'}},T.timetables)
+        R.numFerries>0&&h('div',{onClick:()=>on('openTT',0),style:{flex:1,textAlign:'center',padding:'14px 22px',borderRadius:16,background:ACC,color:'var(--onacc)',fontSize:14,fontWeight:700,fontFamily:"'Space Grotesk',sans-serif",cursor:'pointer'}},T.timetables)
         )
       )
       )
