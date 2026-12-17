@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Ferry Navigator</title>
   <meta name="description" content="Planlegg bilturer med ferge i Norge – sanntids fergetider fra Entur">
-  <meta name="theme-color" content="#F5F7FA">
+  <meta name="theme-color" content="#14213D">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -15,12 +15,12 @@
   <meta name="apple-mobile-web-app-title" content="FerryNav">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <style>
-    :root{--bg:#F5F7FA;--bg2:#E9EDF2;--panel:#FFFFFF;--sheet:#FFFFFF;--border:#D8DEE6;--border2:#E7EBF1;--line:#CBD3DC;--txt:#17222B;--mut:#5D6B78;--dim:#9AA7B4;--icon:#5D6B78;--suga:#F1F4F8;--sugb:#E9EEF4;--onacc:#FFFFFF;--acc:#0A9C93;--ferry:#0E86C4;--amber:#9A6B00;--red:#D64545;--glass:rgba(255,255,255,.9);--glass2:rgba(255,255,255,.96);--glass3:rgba(255,255,255,.95);color-scheme:light;}
+    :root{--bg:#F5F7FA;--bg2:#E9EDF2;--panel:#FFFFFF;--sheet:#FFFFFF;--border:#D8DEE6;--border2:#E7EBF1;--line:#CBD3DC;--txt:#17222B;--mut:#5D6B78;--dim:#9AA7B4;--icon:#5D6B78;--suga:#F1F4F8;--sugb:#E9EEF4;--onacc:#FFFFFF;--acc:#0A9C93;--ferry:#0E86C4;--amber:#9A6B00;--red:#D64545;--hdr:#14213D;--hdr2:#22345E;--drive:#3C4A5C;--chip:#EEF1F5;--glass:rgba(255,255,255,.9);--glass2:rgba(255,255,255,.96);--glass3:rgba(255,255,255,.95);color-scheme:light;}
     *{box-sizing:border-box;}
-    html,body{margin:0;height:100%;background:var(--bg2);font-family:'DM Sans',sans-serif;}
+    html,body{margin:0;height:100%;background:var(--bg2);font-family:'DM Sans',sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;}
     .scroll-hide::-webkit-scrollbar{display:none;}
     .scroll-hide{scrollbar-width:none;}
     input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;width:100%;height:22px;cursor:pointer;}
@@ -85,7 +85,6 @@ no:{
   find:'Finn rute',finding:'⟳ Beregner rute…',
   latestDep:'Avreise senest',plainDep:'Avreise',
   arrivalWord:'ankomst',plusDay:' (+1 dag)',
-  onYourTrip:'Fergene på reisen din',depsFrom:k=>'Avganger fra '+k,
   mapFull:'Vis kart i fullskjerm',mapClose:'Lukk kartet',
   ferriesN:n=>n+(n>1?' ferger':' ferge'),noFerryB:'Ingen ferge',withoutFerry:'Uten ferge',
   bufferChip:m=>m+' min buffer',
@@ -93,18 +92,16 @@ no:{
   crossingL:m=>'Kryssing '+m+' min',next24:'Neste døgn',yourFerryMarked:'Din ferge markert',
   yourFerry:'DIN FERGE',cancelledB:'INNSTILT',tomorrow:'I MORGEN',
   noDeps:'Ingen avganger i dette tidsrommet',liveData:'LIVE RUTEDATA',
-  tabPlan:'Reise',tabRoute:'Rute',tabTimes:'Tider',tabNext:'Avganger',
   trips:'Reiseforslag',searching:'Søker etter reiser…',leaveIn:m=>'Dra om '+durFmt(m),leaveNowB:'Dra nå',leavePassed:'Avreise passert',
   whenNow:'Dra nå',whenLeave:t=>'Dra kl. '+t,whenArrive:t=>'Fremme kl. '+t,whenBy:t=>'Dra innen kl. '+t,tomorrowW:'i morgen',
   bufferShort:m=>'Buffer '+m+' min',backTrips:'Reiseforslag',ferryAt:(n,t)=>n+' '+t,alertShort:'Avvik',
   noFerryCard:'Kjør hele veien',fillHint:'Skriv inn hvor du skal. Vi starter fra der du er, og finner reisen med fergene for deg.',
-  nextTitle:'Neste ferge',quayPH:'Søk fergekai…',inMin:m=>'om '+m+' min',
   depart:'Avreise',drive:'Kjør',ferryW:'Ferge',minBuffer:'min buffer',minCrossing:'min overfart',quayArr:'På kaia',
   thenDrive:'Kjør videre',arriveT:'Ankomst',done:'',
   fareEst:'Fergetakst · estimat',
   errNoRoute:'Ingen rute funnet',errGeneric:'Noe gikk galt – prøv igjen',
   veh:'Kjøretøy',vehCar:'Bil',vehEv:'El-bil',vehMc:'MC',vehLong:'Over 6 m',
-  navStart:'Start',navToDest:'til mål',navAboard:'Om bord på fergen',
+  navStart:'Start',navStartLong:'Start navigasjon',showDetails:'Se detaljer',hideDetails:'Skjul detaljer',navToDest:'til mål',navAboard:'Om bord på fergen',
   navArrived:'Fremme! 🎉',navArrivedSub:'Du er ved målet',navOffRoute:'⚠ Utenfor ruten',
   navCatch:(d,m)=>'Rekker '+d+'-fergen · '+m+' min margin',
   navMiss:(d,n)=>'Rekker ikke '+d+' · neste '+n,
@@ -412,15 +409,6 @@ async function searchPlaces(text){
   const r=await fetch(`https://api.entur.io/geocoder/v1/autocomplete?text=${encodeURIComponent(text)}&lang=no&size=8`,{headers:{'ET-Client-Name':'ferrynav-app'}});
   const d=await r.json();
   return(d.features||[]).map(f=>({name:f.properties.label||f.properties.name,lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0],id:f.properties.id}));
-}
-
-async function searchQuays(text){
-  const r=await fetch(`https://api.entur.io/geocoder/v1/autocomplete?text=${encodeURIComponent(text)}&lang=no&size=10&layers=venue`,{headers:{'ET-Client-Name':'ferrynav-app'}});
-  const d=await r.json();
-  return(d.features||[]).filter(f=>f.properties.id?.startsWith('NSR:')&&(
-    (f.properties.category||[]).join(' ').toLowerCase().includes('ferry')||
-    /ferje|ferge|kai|hurtigb/i.test(f.properties.name||'')
-  )).map(f=>({name:f.properties.label||f.properties.name,id:f.properties.id,lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0]}));
 }
 
 // Car-ferry quays in the box between the endpoints. The geocoder's text
@@ -1099,7 +1087,7 @@ function addBaseMap(map){
 }
 
 // ── MapView ────────────────────────────────────────────────────────────────
-function MapView({results,selIdx,selTotal,from,to,controls,onSelect}){
+function MapView({results,selIdx,selTotal,from,to,controls,padBottom,onSelect}){
   const cRef=useRef(null),mRef=useRef(null);
   useEffect(()=>{
     if(!cRef.current||!window.L)return;
@@ -1139,7 +1127,7 @@ function MapView({results,selIdx,selTotal,from,to,controls,onSelect}){
     // none → frame the country
     const lone=!results.length&&!!from!==!!to?(from||to):null;
     if(lone)map.setView([lone.lat,lone.lon],9);
-    else if(bounds.isValid())map.fitBounds(bounds,{padding:[28,28]});
+    else if(bounds.isValid())map.fitBounds(bounds,padBottom?{paddingTopLeft:[28,72],paddingBottomRight:[28,padBottom+24]}:{padding:[28,28]});
     else map.setView([64.2,12.5],4);
     // No time badges on the map: the trip list and the sheet already say it,
     // and on a small screen they piled up on each other
@@ -1173,49 +1161,89 @@ function DataBadge({src}){
 }
 
 
-// ── PlanScreen ─────────────────────────────────────────────────────────────
-// ── Trip suggestion card ───────────────────────────────────────────────────
-// One line per trip, read left to right: times, how long, then the legs as
-// chips — drive, ferry (with its departure), drive — and when to leave.
-function TripCard({R,date,now,T,sel,onOpen}){
-  const today=date===todayOslo();
-  const rel=today?R.leaveBy-now:null;
-  const leaveTxt=rel==null?null:rel>1?T.leaveIn(rel):rel>=-2?T.leaveNowB:T.leavePassed;
+// ── Icons ──────────────────────────────────────────────────────────────────
+function CarIcon({size=14,color='currentColor'}){
+  return h('svg',{width:size,height:size,viewBox:'0 0 24 24',fill:color,'aria-hidden':'true',style:{flex:'none'}},
+    h('path',{d:'M5 11.5 6.6 6.8A2.5 2.5 0 0 1 9 5h6a2.5 2.5 0 0 1 2.4 1.8l1.6 4.7V18a1 1 0 0 1-1 1h-1.2a1 1 0 0 1-1-1v-1.2H8.2V18a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1zm2.3-.8h9.4l-1.2-3.5a1 1 0 0 0-.9-.7H9.4a1 1 0 0 0-.9.7zM7.8 14.6a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6zm8.4 0a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6z'}));
+}
+function ShipIcon({size=14,color='currentColor'}){
+  return h('svg',{width:size,height:size,viewBox:'0 0 12 12','aria-hidden':'true',style:{flex:'none'}},
+    h('path',{d:'M1 7h10l-1.6 3H2.6z M3 6V3.5h5L9.5 6z',fill:color}));
+}
+// Ferry leg badge: the line's colour, its name and the departure
+function FerryBadge({name,time,small}){
+  return h('span',{style:{display:'inline-flex',alignItems:'center',gap:5,padding:small?'3px 7px':'4px 9px',borderRadius:6,
+      background:'var(--ferry)',color:'#fff',fontSize:small?12:13,fontWeight:700,whiteSpace:'nowrap',maxWidth:'100%',overflow:'hidden'}},
+    h(ShipIcon,{size:small?12:13,color:'#fff'}),
+    h('span',{style:{overflow:'hidden',textOverflow:'ellipsis'}},name),
+    time!=null?h('span',{style:{opacity:.9,fontWeight:600}},fmt(time)):null);
+}
+
+// The trip's legs as one bar, each as wide as it takes: drive, wait on the
+// quay, crossing. Read at a glance like a transit planner's leg strip.
+function LegBar({R}){
+  const D=R.drives||[],F=R.ferries||[],seg=[];
+  for(let i=0;i<Math.max(D.length,1);i++){
+    const dd=D[i]?.dur||(i===0&&!F.length?R.total:0);
+    if(dd>0)seg.push({k:'d'+i,w:dd,c:'var(--drive)'});
+    if(i<F.length){
+      const wait=Math.max(0,(R.boarded?.[i]??0)-(R.kaiArr?.[i]??R.boarded?.[i]??0));
+      if(wait>0)seg.push({k:'w'+i,w:wait,c:'var(--line)'});
+      seg.push({k:'f'+i,w:Math.max(F[i].crossingMin||0,4),c:'var(--ferry)'});
+    }
+  }
+  return h('div',{'data-legbar':'',style:{display:'flex',gap:2,height:6,borderRadius:3,overflow:'hidden'}},
+    seg.map(x=>h('div',{key:x.k,style:{flex:x.w+' 1 0',minWidth:4,background:x.c}})));
+}
+
+// The legs as badges: drive › ferry with its departure › drive
+function LegBadges({R,T}){
   const legs=[];
   const D=R.drives||[],F=R.ferries||[];
   for(let i=0;i<D.length;i++){
     if((D[i]?.dur||0)>=1)legs.push({k:'d'+i,drive:true,txt:durFmt(D[i].dur)});
     if(i<F.length)legs.push({k:'f'+i,drive:false,txt:shortFerry(F[i].name),time:R.boarded?.[i]});
   }
+  const car=txt=>h('span',{style:{display:'inline-flex',alignItems:'center',gap:4,padding:'3px 7px',borderRadius:6,background:'var(--chip)',fontSize:12,color:'var(--drive)',fontWeight:700,whiteSpace:'nowrap'}},
+    h(CarIcon,{size:14}),txt);
+  return h('div',{style:{display:'flex',alignItems:'center',gap:6,flexWrap:'wrap'}},
+    legs.length?legs.map((l,i)=>[
+      i>0?h('span',{key:l.k+'s',style:{color:'var(--dim)',fontSize:13,fontWeight:700}},'›'):null,
+      l.drive?h('span',{key:l.k},car(l.txt)):h(FerryBadge,{key:l.k,name:l.txt,time:l.time,small:true})
+    ]):car(T.noFerryCard));
+}
+
+// ── Trip suggestion card ───────────────────────────────────────────────────
+// Read left to right like a journey planner: times and duration, the legs
+// as badges (drive › ferry with its departure › drive), a strip with each
+// leg to scale, and when to leave.
+function TripCard({R,date,now,T,sel,onOpen}){
+  const today=date===todayOslo();
+  const rel=today?R.leaveBy-now:null;
+  const leaveTxt=rel==null?null:rel>1?T.leaveIn(rel):rel>=-2?T.leaveNowB:T.leavePassed;
+  const F=R.ferries||[];
   const warn=(R.steps||[]).find(s=>s.warn),tight=!warn&&(R.steps||[]).find(s=>s.tight);
   const alert=F.some(f=>(f.alerts||[]).length);
+  const passed=rel!=null&&rel<-2;
   return h('div',{onClick:onOpen,'data-trip':'',
-    style:{background:PANEL,borderRadius:16,padding:'13px 14px 12px',cursor:'pointer',
-      border:'1px solid '+(sel?ACC:'var(--border)'),display:'flex',flexDirection:'column',gap:9}},
+    style:{background:PANEL,borderRadius:14,padding:'14px 16px',cursor:'pointer',
+      boxShadow:sel?'0 0 0 2px var(--acc)':'0 1px 2px rgba(20,33,61,.08), 0 1px 0 rgba(20,33,61,.04)',
+      display:'flex',flexDirection:'column',gap:10}},
     h('div',{style:{display:'flex',alignItems:'baseline',justifyContent:'space-between',gap:10}},
-      h('div',{style:{fontFamily:"'JetBrains Mono',monospace",fontSize:18,fontWeight:700,whiteSpace:'nowrap'}},
+      h('div',{style:{fontSize:19,fontWeight:800,letterSpacing:'-.01em',whiteSpace:'nowrap'}},
         fmt(R.leaveBy)+' – '+fmt(R.arrive)+(R.arrive>=1440?' +1':'')),
-      h('div',{'data-dur':R.total,style:{fontSize:14,fontWeight:700,color:MUT,whiteSpace:'nowrap'}},durFmt(R.total))
+      h('div',{'data-dur':R.total,style:{fontSize:14,fontWeight:600,color:MUT,whiteSpace:'nowrap'}},durFmt(R.total))
     ),
-    h('div',{style:{display:'flex',alignItems:'center',gap:5,flexWrap:'wrap'}},
-      legs.length?legs.map((l,i)=>[
-        i>0?h('span',{key:l.k+'s',style:{color:'var(--dim)',fontSize:12}},'›'):null,
-        l.drive
-          ?h('span',{key:l.k,style:{display:'inline-flex',alignItems:'center',gap:4,fontSize:12,color:MUT,fontWeight:600}},
-              h('span',{style:{fontSize:13}},'🚗'),l.txt)
-          :h('span',{key:l.k,style:{display:'inline-flex',alignItems:'center',gap:5,padding:'3px 8px',borderRadius:7,
-              background:'var(--ferry)',color:'#fff',fontSize:12,fontWeight:700,whiteSpace:'nowrap'}},
-              '⛴ '+l.txt,l.time!=null?h('span',{style:{fontFamily:"'JetBrains Mono',monospace",opacity:.9}},fmt(l.time)):null)
-      ]):h('span',{style:{fontSize:12,color:MUT,fontWeight:600}},'🚗 '+T.noFerryCard)
-    ),
-    h('div',{style:{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,fontSize:12}},
+    h(LegBadges,{R,T}),
+    h(LegBar,{R}),
+    h('div',{style:{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,fontSize:12.5}},
       h('span',{style:{color:MUT,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis',minWidth:0}},
         (R.numFerries?T.ferriesN(R.numFerries):T.withoutFerry)+' · '+R.distance+' km'+(R.via?' · '+R.via:'')),
-      leaveTxt?h('span',{style:{flex:'none',fontWeight:700,color:rel!=null&&rel<-2?'var(--red)':ACC}},leaveTxt):null
+      leaveTxt?h('span',{style:{flex:'none',fontWeight:700,color:passed?'var(--red)':ACC}},leaveTxt):null
     ),
-    warn?h('div',{style:{fontSize:11.5,color:'var(--red)',fontWeight:600}},warn.warn):
-      tight?h('div',{style:{fontSize:11.5,color:'var(--amber)',fontWeight:600}},tight.tight):null,
-    alert?h('div',{style:{fontSize:11.5,color:'var(--amber)'}},'⚠ '+T.alertShort+': '+F.flatMap(f=>f.alerts||[])[0]):null
+    warn?h('div',{style:{fontSize:12,color:'var(--red)',fontWeight:600}},warn.warn):
+      tight?h('div',{style:{fontSize:12,color:'var(--amber)',fontWeight:600}},tight.tight):null,
+    alert?h('div',{style:{fontSize:12,color:'var(--amber)',lineHeight:1.4}},'⚠ '+T.alertShort+': '+F.flatMap(f=>f.alerts||[])[0]):null
   );
 }
 function shortFerry(n){return String(n||'').replace(/ ferjekai| fergekai| ferjeleie/gi,'');}
@@ -1232,8 +1260,8 @@ function PlanScreen({from,to,via,fromText,toText,viaText,fromSugs,toSugs,viaSugs
   const whenLabel=(mode==='now'?T.whenNow:(mode==='arrive'?T.whenArrive:mode==='by'?T.whenBy:T.whenLeave)(fmt(timeMin))+day)
     +(margin!==DEF_MARGIN?' · '+T.bufferShort(margin):'');
   const chip=(key,label)=>h('div',{onClick:()=>setOpt(o=>o===key?null:key),
-    style:{display:'inline-flex',alignItems:'center',gap:6,padding:'12px 16px',borderRadius:30,cursor:'pointer',whiteSpace:'nowrap',
-      fontSize:13,fontWeight:700,background:opt===key?ACC:PANEL,color:opt===key?'var(--onacc)':'var(--txt)',border:'1px solid '+(opt===key?ACC:'var(--border)')}},
+    style:{display:'inline-flex',alignItems:'center',gap:7,padding:'10px 15px',borderRadius:30,cursor:'pointer',whiteSpace:'nowrap',
+      fontSize:14,fontWeight:700,background:opt===key?'#fff':'rgba(255,255,255,.12)',color:opt===key?'var(--hdr)':'#fff',border:'1px solid '+(opt===key?'#fff':'rgba(255,255,255,.22)')}},
     label,h('span',{style:{fontSize:10,opacity:.7}},opt===key?'▴':'▾'));
   const ready=from&&to;
   // the list on screen answers the inputs (ok), is being replaced (stale:
@@ -1242,20 +1270,19 @@ function PlanScreen({from,to,via,fromText,toText,viaText,fromSugs,toSugs,viaSugs
   const showTrips=ready&&results&&results.length>0&&(fresh||sameTrip);
   const state=!ready?'idle':loading?'loading':fresh?'ok':errKey===wantKey?'error':'pending';
 
-  return h('div',{className:'scroll-hide','data-plan':'',style:{position:'absolute',inset:0,overflowY:'auto',paddingBottom:'calc(84px + env(safe-area-inset-bottom))'}},
-    h('div',{style:{padding:'calc(22px + env(safe-area-inset-top)) 24px 14px'}},
-      h('div',{style:{fontFamily:"'Space Grotesk',sans-serif",fontSize:28,fontWeight:700,letterSpacing:'-.02em'}},T.planTitle)
-    ),
-    h('div',{style:{padding:'0 20px',display:'flex',flexDirection:'column',gap:12}},
+  return h('div',{className:'scroll-hide','data-plan':'',style:{position:'absolute',inset:0,overflowY:'auto',paddingBottom:'calc(24px + env(safe-area-inset-bottom))'}},
+    // Dark header: the question, where from and to, and when
+    h('div',{'data-header':'',style:{background:'var(--hdr)',color:'#fff',padding:'calc(18px + env(safe-area-inset-top)) 16px 16px',display:'flex',flexDirection:'column',gap:14}},
+      h('div',{style:{fontSize:24,fontWeight:800,letterSpacing:'-.02em',padding:'0 4px'}},T.planTitle),
       // From / To
-      h('div',{style:{background:PANEL,borderRadius:20,padding:'6px 8px',position:'relative'}},
+      h('div',{style:{background:PANEL,color:'var(--txt)',borderRadius:14,padding:'4px 6px',position:'relative',boxShadow:'0 6px 20px rgba(0,0,0,.18)'}},
         h('div',{style:{padding:'8px 12px 10px',borderBottom:'1px solid var(--border)'}},
           h('div',{style:{display:'flex',alignItems:'center',gap:12}},
             h('div',{style:{width:11,height:11,borderRadius:'50%',border:'2.5px solid '+ACC,flex:'none'}}),
             h('div',{style:{flex:1,minWidth:0}},
-              h('div',{style:{fontSize:11,color:MUT,letterSpacing:'.08em',textTransform:'uppercase',marginBottom:3}},T.from),
+              h('div',{style:{fontSize:11.5,color:MUT,fontWeight:600,marginBottom:2}},T.from),
               h('input',{type:'text',value:fromText,placeholder:geoLoading?T.myLocBusy:T.fromPH,onChange:e=>on('fromText',e.target.value),
-                style:{width:'100%',background:'transparent',border:'none',outline:'none',color:'var(--txt)',fontSize:16,fontWeight:600,fontFamily:"'Space Grotesk',sans-serif",padding:0}})
+                style:{width:'100%',background:'transparent',border:'none',outline:'none',color:'var(--txt)',fontSize:17,fontWeight:600,fontFamily:"'DM Sans',sans-serif",padding:0}})
             ),
             h('div',{onClick:geoLoading?null:()=>on('myLocation'),title:T.myLoc,
               style:{width:40,height:40,borderRadius:'50%',background:'var(--bg)',border:'1px solid var(--border)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:16,cursor:'pointer',flex:'none',marginRight:44,color:geoLoading?ACC:'var(--icon)'}},
@@ -1267,9 +1294,9 @@ function PlanScreen({from,to,via,fromText,toText,viaText,fromSugs,toSugs,viaSugs
           h('div',{style:{display:'flex',alignItems:'center',gap:12}},
             h('div',{style:{width:10,height:10,background:'var(--amber)',transform:'rotate(45deg)',flex:'none',borderRadius:2}}),
             h('div',{style:{flex:1,minWidth:0}},
-              h('div',{style:{fontSize:11,color:MUT,letterSpacing:'.08em',textTransform:'uppercase',marginBottom:3}},T.via),
+              h('div',{style:{fontSize:11.5,color:MUT,fontWeight:600,marginBottom:2}},T.via),
               h('input',{type:'text',value:viaText,placeholder:T.viaPH,onChange:e=>on('viaText',e.target.value),
-                style:{width:'100%',background:'transparent',border:'none',outline:'none',color:'var(--txt)',fontSize:16,fontWeight:600,fontFamily:"'Space Grotesk',sans-serif",padding:0}})
+                style:{width:'100%',background:'transparent',border:'none',outline:'none',color:'var(--txt)',fontSize:17,fontWeight:600,fontFamily:"'DM Sans',sans-serif",padding:0}})
             ),
             h('div',{onClick:()=>on('removeVia'),style:{width:34,height:34,borderRadius:'50%',background:'var(--bg)',border:'1px solid var(--border)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:13,cursor:'pointer',flex:'none',marginRight:44,color:'var(--icon)'}},'✕')
           ),
@@ -1279,9 +1306,9 @@ function PlanScreen({from,to,via,fromText,toText,viaText,fromSugs,toSugs,viaSugs
           h('div',{style:{display:'flex',alignItems:'center',gap:12}},
             h('div',{style:{width:11,height:11,borderRadius:2,background:ACC,flex:'none'}}),
             h('div',{style:{flex:1,minWidth:0}},
-              h('div',{style:{fontSize:11,color:MUT,letterSpacing:'.08em',textTransform:'uppercase',marginBottom:3}},T.to),
+              h('div',{style:{fontSize:11.5,color:MUT,fontWeight:600,marginBottom:2}},T.to),
               h('input',{type:'text',value:toText,placeholder:T.placePH,onChange:e=>on('toText',e.target.value),
-                style:{width:'100%',background:'transparent',border:'none',outline:'none',color:'var(--txt)',fontSize:16,fontWeight:600,fontFamily:"'Space Grotesk',sans-serif",padding:0}})
+                style:{width:'100%',background:'transparent',border:'none',outline:'none',color:'var(--txt)',fontSize:17,fontWeight:600,fontFamily:"'DM Sans',sans-serif",padding:0}})
             )
           ),
           toSugs.length>0&&h('div',{style:sugsStyle},toSugs.map((s,i)=>sugItem(s,i,()=>on('selectTo',s))))
@@ -1291,7 +1318,9 @@ function PlanScreen({from,to,via,fromText,toText,viaText,fromSugs,toSugs,viaSugs
       // When + buffer: one line of chips, each opens its settings below
       h('div',{className:'scroll-hide',style:{display:'flex',gap:8,overflowX:'auto'}},
         chip('when','🕒 '+whenLabel)
-      ),
+      )
+    ),
+    h('div',{style:{padding:'14px 16px 0',display:'flex',flexDirection:'column',gap:12}},
       opt==='when'&&h('div',{style:{background:PANEL,borderRadius:16,padding:'14px 16px',display:'flex',flexDirection:'column',gap:12}},
         h('div',{style:{display:'grid',gridTemplateColumns:'repeat(3,1fr)',background:'var(--bg)',borderRadius:12,padding:3,gap:3}},
           ...[['now',T.modeNow],['leave',T.modeAt],['arrive',T.modeArr]].map(([k,label])=>
@@ -1305,14 +1334,14 @@ function PlanScreen({from,to,via,fromText,toText,viaText,fromSugs,toSugs,viaSugs
             h('div',{style:{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10}},
               h('span',{style:{fontSize:13,color:MUT}},T.date),
               h('input',{type:'date',value:date,min:todayOslo(),onChange:e=>on('date',e.target.value),
-                style:{background:'var(--bg)',color:'var(--txt)',border:'1px solid var(--border)',padding:'7px 12px',borderRadius:10,fontFamily:"'JetBrains Mono',monospace",fontSize:13,fontWeight:600,cursor:'pointer',outline:'none'}})
+                style:{background:'var(--bg)',color:'var(--txt)',border:'1px solid var(--border)',padding:'7px 12px',borderRadius:10,fontFamily:"'DM Sans',sans-serif",fontSize:13,fontWeight:600,cursor:'pointer',outline:'none'}})
             ),
             h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center',gap:10}},
               h('span',{style:{color:MUT,fontSize:13}},mode==='arrive'?T.stepArr:mode==='by'?T.stepBy:T.stepDep),
               h('div',{style:{display:'flex',alignItems:'center',gap:10,flex:'none'}},
                 mode!=='arrive'&&h('div',{onClick:()=>on('timeNow'),style:{padding:'8px 13px',borderRadius:10,background:'var(--bg)',border:'1px solid var(--border)',fontSize:12,fontWeight:700,cursor:'pointer',color:ACC}},T.nowBtn),
                 h('input',{type:'time',value:fmt(timeMin),onChange:e=>on('timeSet',e.target.value),
-                  style:{background:'var(--bg)',color:'var(--txt)',border:'1px solid var(--border)',padding:'7px 10px',borderRadius:10,fontFamily:"'JetBrains Mono',monospace",fontSize:16,fontWeight:700,cursor:'pointer',outline:'none',minWidth:0}})
+                  style:{background:'var(--bg)',color:'var(--txt)',border:'1px solid var(--border)',padding:'7px 10px',borderRadius:10,fontFamily:"'DM Sans',sans-serif",fontSize:16,fontWeight:700,cursor:'pointer',outline:'none',minWidth:0}})
               )
             ),
             h('div',{style:{fontSize:11.5,color:MUT,lineHeight:1.35}},mode==='by'?T.byHint:mode==='arrive'?T.arrHint:T.atHint)
@@ -1321,7 +1350,7 @@ function PlanScreen({from,to,via,fromText,toText,viaText,fromSugs,toSugs,viaSugs
         h('div',{style:{borderTop:'1px solid var(--border2)',paddingTop:12}},
           h('div',{style:{fontSize:13,color:MUT}},T.bufferLabel),
           h('div',{style:{display:'flex',gap:8,marginTop:10}},
-            ...[-5,0,5,10,15].map(v=>h('div',{key:v,onClick:()=>on('preset',v),'data-buffer':v,style:{flex:1,textAlign:'center',padding:'11px 0',borderRadius:10,fontFamily:"'JetBrains Mono',monospace",fontSize:14,fontWeight:700,cursor:'pointer',background:p(v).bg,color:p(v).fg}},String(v)))
+            ...[-5,0,5,10,15].map(v=>h('div',{key:v,onClick:()=>on('preset',v),'data-buffer':v,style:{flex:1,textAlign:'center',padding:'11px 0',borderRadius:10,fontFamily:"'DM Sans',sans-serif",fontSize:14,fontWeight:700,cursor:'pointer',background:p(v).bg,color:p(v).fg}},String(v)))
           )
         )
       ),
@@ -1346,7 +1375,7 @@ function PlanScreen({from,to,via,fromText,toText,viaText,fromSugs,toSugs,viaSugs
           ?h('div',{style:{display:'flex',flexDirection:'column',gap:10,opacity:fresh?1:.5,transition:'opacity .2s'}},
               results.map((R,i)=>h(TripCard,{key:i,R,date,now,T,sel:i===selIdx&&fresh,onOpen:()=>on('openTrip',i)})))
           :h('div',{style:{display:'flex',flexDirection:'column',gap:10}},
-              [0,1,2].map(i=>h('div',{key:i,style:{height:92,borderRadius:16,background:PANEL,border:'1px solid var(--border)',opacity:.6-i*.15}})))
+              [0,1,2].map(i=>h('div',{key:i,style:{height:118,borderRadius:14,background:PANEL,opacity:.7-i*.18}})))
       ),
       // Recents / favorites while there is nothing to show yet
       !ready&&(recents.length>0
@@ -1368,7 +1397,7 @@ function PlanScreen({from,to,via,fromText,toText,viaText,fromSugs,toSugs,viaSugs
         logOpen&&h('div',{style:{borderRadius:14,border:'1px solid var(--border)',background:PANEL,overflow:'hidden'}},
           h('div',{className:'scroll-hide',style:{maxHeight:190,overflowY:'auto'}},
             log.map((e,i)=>h('div',{key:i,style:{padding:'8px 12px',borderBottom:i<log.length-1?'1px solid var(--border2)':'none',fontSize:11,lineHeight:1.45}},
-              h('div',{style:{color:MUT,fontFamily:"'JetBrains Mono',monospace"}},e.t+' · '+e.where),
+              h('div',{style:{color:MUT,fontFamily:"'DM Sans',sans-serif"}},e.t+' · '+e.where),
               h('div',{style:{color:'var(--txt)',wordBreak:'break-word'}},e.msg+(e.info?' ('+e.info+')':''))
             ))
           ),
@@ -1386,111 +1415,157 @@ function PlanScreen({from,to,via,fromText,toText,viaText,fromSugs,toSugs,viaSugs
 // ── ResultsScreen ──────────────────────────────────────────────────────────
 // Map with the route overlays. On phones it sits above the bottom sheet
 // (which overlaps its lower edge); in browser mode it fills the right pane.
-function MapPane({results,selIdx,R,from,to,T,inset,full,on}){
-  const bottom=inset?32:full?'calc(20px + env(safe-area-inset-bottom))':16;
+function MapPane({results,selIdx,R,from,to,T,inset,full,padBottom,on}){
   const round={width:44,height:44,borderRadius:'50%',background:'var(--glass2)',border:'1px solid var(--border)',boxShadow:'0 2px 10px rgba(20,35,50,.18)',
-    display:'flex',alignItems:'center',justifyContent:'center',cursor:'pointer',zIndex:400,position:'absolute',right:14,color:'var(--txt)'};
+    display:'flex',alignItems:'center',justifyContent:'center',cursor:'pointer',zIndex:400,position:'absolute',color:'var(--txt)'};
   return h('div',{style:{position:'absolute',inset:0,overflow:'hidden'}},
+    // back to the trip list, over the map like a journey planner's detail
+    inset?h('div',{onClick:()=>on('backTrips'),'data-back':'',title:T.backTrips,
+      style:{...round,left:14,top:'calc(12px + env(safe-area-inset-top))',fontSize:24,fontWeight:700,paddingBottom:3}},'‹'):null,
     // full screen on/off: top right, clear of the notch
     h('div',{onClick:()=>on(full?'mapSmall':'mapFull'),'data-mapfull':full?'close':'open',title:full?T.mapClose:T.mapFull,
-      style:{...round,top:'calc(12px + env(safe-area-inset-top))',fontSize:full?20:18,fontWeight:700}},
+      style:{...round,right:14,top:'calc(12px + env(safe-area-inset-top))',fontSize:full?20:18,fontWeight:700}},
       full?'✕':h('svg',{width:18,height:18,viewBox:'0 0 18 18',fill:'none',stroke:'currentColor',strokeWidth:2,strokeLinecap:'round'},
         h('path',{d:'M2 7V2h5M11 2h5v5M16 11v5h-5M7 16H2v-5'}))),
     // the map in its own layer, so Leaflet's panes (z-index up to 1000)
     // can never cover the buttons laid over it
     h('div',{style:{position:'absolute',inset:0,isolation:'isolate',zIndex:0}},
-      h(MapView,{results,selIdx,selTotal:R?.total,from:R?.from||from,to:R?.to||to,controls:!inset,onSelect:i=>on('selAlt',i)})),
-    R?h('div',{onClick:()=>on('startNav'),'data-start':'',style:{position:'absolute',left:16,bottom,padding:'10px 18px',borderRadius:24,background:ACC,color:'var(--onacc)',fontSize:13,fontWeight:700,fontFamily:"'Space Grotesk',sans-serif",cursor:'pointer',zIndex:400,boxShadow:'0 4px 16px rgba(43,217,208,.4)'}},'▶\uFE0E '+T.navStart):null
+      h(MapView,{results,selIdx,selTotal:R?.total,from:R?.from||from,to:R?.to||to,controls:!inset,padBottom,onSelect:i=>on('selAlt',i)})),
+    // the trip page has its own Start button; the map on its own needs one
+    R&&full?h('div',{onClick:()=>on('startNav'),'data-start':'',style:{position:'absolute',left:16,right:16,bottom:'calc(20px + env(safe-area-inset-bottom))',padding:'15px 18px',borderRadius:14,background:'var(--hdr)',color:'#fff',fontSize:16,fontWeight:700,textAlign:'center',cursor:'pointer',zIndex:400,boxShadow:'0 6px 20px rgba(20,33,61,.35)'}},'▶\uFE0E '+T.navStart):null
   );
 }
 
-function ResultsScreen({results,selIdx,result,mode,margin,timeMin,shared,vehicle,T,lang,wide,on}){
+// ── ResultsScreen: one trip, leg by leg ────────────────────────────────────
+// A time column, a coloured line (grey road, blue crossing) and what happens
+// at each point. The big button starts navigation.
+function ResultsScreen({results,selIdx,result,mode,margin,timeMin,shared,vehicle,T,lang,wide,open,on}){
   const R=result||results[selIdx];
   // Arrive-by mode: arriving later than requested is flagged in red
   const late=mode==='arrive'&&R.arrive>timeMin;
-  // In browser mode the map lives in its own pane, so the sheet is the whole
-  // screen: no rounded lip over the map and no drag handle.
+  // Phones: the route on the map over the whole screen first, with a short
+  // sheet at the bottom (times, legs, Start). Drag it up or tap "Se
+  // detaljer" for every leg. A new trip always opens on the map.
+  const setOpen=f=>on('sheet',typeof f==='function'?f(open):f);
+  const showLegs=wide||open;
+  const touch=useRef(null);
+  const drag={
+    onTouchStart:e=>{touch.current=e.touches[0].clientY;},
+    onTouchEnd:e=>{
+      if(touch.current==null)return;
+      const dy=e.changedTouches[0].clientY-touch.current;touch.current=null;
+      if(dy<-30)setOpen(true);else if(dy>30)setOpen(false);
+    }};
   const sheetShell=wide
     ?{flex:1,minHeight:0,background:'var(--sheet)',position:'relative',display:'flex',flexDirection:'column',overflow:'hidden'}
-    :{flex:1,minHeight:0,background:'var(--sheet)',borderRadius:'26px 26px 0 0',marginTop:-22,position:'relative',display:'flex',flexDirection:'column',overflow:'hidden',zIndex:2};
-  return h('div',{style:{position:'absolute',left:0,right:0,top:0,bottom:'calc(74px + env(safe-area-inset-bottom))',display:'flex',flexDirection:'column'}},
-    // Map — shrinks with the viewport so the timeline keeps room on phones
-    wide?null:h('div',{style:{position:'relative',height:'clamp(160px,28vh,272px)',flex:'none'}},
-      h(MapPane,{results,selIdx,R,T,inset:true,on})
+    :{position:'absolute',left:0,right:0,bottom:0,zIndex:2,background:'var(--sheet)',borderRadius:'18px 18px 0 0',display:'flex',flexDirection:'column',overflow:'hidden',
+      boxShadow:'0 -6px 24px rgba(20,33,61,.18)',...(open?{top:'calc(68px + env(safe-area-inset-top))'}:{maxHeight:'70%'})};
+  const timeCol=54,railCol=22;
+  const legLine=(color,dashed)=>h('div',{style:{position:'absolute',left:timeCol+railCol/2-2,top:0,bottom:0,width:4,borderRadius:2,
+    background:dashed?'repeating-linear-gradient(var(--drive) 0 6px, transparent 6px 10px)':color}});
+  const node=(kind)=>h('div',{style:{width:railCol,flex:'none',display:'flex',justifyContent:'center',paddingTop:4,position:'relative',zIndex:1}},
+    h('div',{style:{width:14,height:14,borderRadius:'50%',boxSizing:'border-box',
+      background:kind==='ferry'?'var(--ferry)':kind==='arrive'?'var(--hdr)':'var(--sheet)',
+      border:kind==='ferry'?'3px solid #fff':kind==='arrive'?'3px solid var(--hdr)':'3px solid var(--drive)',
+      boxShadow:kind==='ferry'?'0 0 0 2px var(--ferry)':'none'}}));
+  const tcell=(t,color,bold)=>h('div',{'data-steptime':'',style:{width:timeCol,flex:'none',fontSize:15,fontWeight:bold?800:700,color:color||'var(--txt)',paddingTop:1,whiteSpace:'nowrap'}},
+    fmt(t),t>=1440?h('span',{style:{fontSize:10,fontWeight:700,color:MUT,marginLeft:2}},'+1'):null);
+  const legRow=(key,color,dashed,content)=>h('div',{key,style:{position:'relative',display:'flex',minHeight:44}},
+    legLine(color,dashed),
+    h('div',{style:{width:timeCol+railCol,flex:'none'}}),
+    h('div',{style:{flex:1,minWidth:0,padding:'10px 0 12px 10px'}},content));
+  const driveTxt=(icon,txt)=>h('div',{style:{display:'flex',alignItems:'center',gap:7,fontSize:13.5,color:MUT,fontWeight:600}},
+    h(CarIcon,{size:16,color:'var(--drive)'}),txt);
+  const box=(c,txt,bg,bd)=>h('div',{style:{fontSize:12,color:c,background:bg,border:'1px solid '+bd,borderRadius:8,padding:'6px 9px',marginTop:8,fontWeight:600,lineHeight:1.4}},txt);
+  const rows=[];
+  R.steps.forEach((step,i)=>{
+    const ferry=step.type==='ferry';
+    const color=(step.type==='arrive'&&late)?'var(--red)':ferry?'var(--ferry)':null;
+    // the point itself
+    rows.push(h('div',{key:'n'+i,style:{position:'relative',display:'flex',alignItems:'flex-start'}},
+      i>0?h('div',{style:{position:'absolute',left:timeCol+railCol/2-2,top:0,height:8,width:4,background:R.steps[i-1].type==='ferry'&&!R.steps[i-1].hasSub2?'var(--ferry)':'var(--drive)'}}):null,
+      step.type!=='arrive'?h('div',{style:{position:'absolute',left:timeCol+railCol/2-2,top:8,bottom:0,width:4,background:ferry?'var(--ferry)':'var(--drive)'}}):null,
+      tcell(step.time,color,step.type!=='ferry'),
+      node(step.type),
+      h('div',{style:{flex:1,minWidth:0,paddingLeft:10,paddingBottom:ferry?4:2}},
+        ferry
+          ?h('div',null,
+              h('div',{'data-ferryleg':shortFerry(R.ferries[step.ferryIdx]?.name||''),style:{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}},h(FerryBadge,{name:shortFerry(R.ferries[step.ferryIdx]?.name||step.title)})),
+              h('div',{style:{fontSize:12.5,color:MUT,marginTop:5}},step.sub))
+          :h('div',{'data-place':step.type,style:{fontSize:16,fontWeight:700,lineHeight:1.3}},step.type==='depart'?R.from.name:R.to.name)
+      )));
+    // the leg after it
+    if(step.type==='depart'){
+      rows.push(legRow('l'+i,'var(--drive)',false,driveTxt('car',step.sub)));
+    }else if(ferry){
+      // Options come from the base plan so earlier departures stay pickable
+      // after choosing a later one. A couple of earlier departures are
+      // included too — for ferry #1 that means leaving home earlier; for
+      // later ferries they get a warning.
+      const base=results[selIdx];
+      const Fx=base.ferries[step.ferryIdx],bd=R.boarded[step.ferryIdx];
+      const minT=(base.kaiArr||[])[step.ferryIdx]??bd;
+      const opts=[...Fx.dep.filter(d=>d<minT).slice(-2),...Fx.dep.filter(d=>d>=minT).slice(0,4)];
+      if(!opts.includes(bd)){opts.push(bd);opts.sort((a,b)=>a-b);}
+      rows.push(legRow('f'+i,'var(--ferry)',false,h('div',null,
+        opts.length>1?h('div',{'data-deps':'',style:{display:'flex',gap:6,flexWrap:'wrap'}},
+          opts.map(d=>{
+            const risky=step.ferryIdx>0&&d<minT;
+            const tight=!risky&&d>=minT&&d-minT<margin;
+            return h('div',{key:d,'data-dep':d,'data-sel':d===bd?'1':'0',onClick:e=>{e.stopPropagation();on('pickDep',{ferryIdx:step.ferryIdx,dep:d});},
+              style:{padding:'6px 11px',borderRadius:8,fontSize:13,fontWeight:700,cursor:'pointer',
+                background:d===bd?'var(--ferry)':PANEL,
+                color:d===bd?'#fff':(risky||tight)?'var(--amber)':'var(--txt)',
+                border:'1px solid '+(d===bd?'var(--ferry)':(risky||tight)?'rgba(237,185,59,.55)':'var(--border)')}},
+              fmt(d)+(d>=1440?' +1':''));
+          })):null,
+        step.warn?box('var(--red)',step.warn,'rgba(214,69,69,.08)','rgba(214,69,69,.35)'):null,
+        !step.warn&&step.tight?box('var(--amber)',step.tight,'rgba(237,185,59,.1)','rgba(237,185,59,.35)'):null,
+        step.alert?box('var(--amber)','⚠ '+step.alert,'rgba(237,185,59,.1)','rgba(237,185,59,.35)'):null,
+        h('div',{onClick:()=>on('openTT',step.ferryIdx),'data-tt':step.ferryIdx,
+          style:{display:'inline-block',marginTop:9,fontSize:13,fontWeight:700,color:'var(--ferry)',cursor:'pointer'}},T.timetables)
+      )));
+      if(step.hasSub2)rows.push(legRow('d'+i,'var(--drive)',false,driveTxt('car',step.sub2)));
+    }
+  });
+  return h('div',{'data-detail':'','data-open':showLegs?'1':'0',style:{position:'absolute',inset:0,display:'flex',flexDirection:'column'}},
+    // the map fills the screen; the sheet lies over its lower part
+    wide?null:h('div',{style:{position:'absolute',inset:0}},
+      h(MapPane,{results,selIdx,R,T,inset:true,padBottom:250,on})
     ),
-    // Bottom sheet: fixed shell, scrolling content clipped inside it
-    h('div',{style:sheetShell},
-      wide?null:h('div',{style:{width:38,height:4,borderRadius:2,background:'var(--line)',margin:'10px auto 8px',flex:'none'}}),
-      // side-by-side mode has no plan header above it — keep the route in view
-      wide?h('div',{style:{flex:'none',display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,padding:'calc(14px + env(safe-area-inset-top)) 22px 10px',borderBottom:'1px solid var(--border2)'}},
-        h('div',{style:{minWidth:0,fontSize:13,fontWeight:600,fontFamily:"'Space Grotesk',sans-serif",whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}},
+    h('div',{'data-sheet':'',style:sheetShell},
+      // drag handle: tap or swipe to show / hide the legs
+      wide?null:h('div',{onClick:()=>setOpen(o=>!o),...drag,'data-sheettoggle':'',style:{flex:'none',padding:'9px 0 4px',cursor:'pointer',touchAction:'none'}},
+        h('div',{style:{width:40,height:5,borderRadius:3,background:'var(--line)',margin:'0 auto'}})),
+      // side-by-side mode has no map above — back link and route on top
+      wide?h('div',{style:{flex:'none',display:'flex',alignItems:'center',gap:10,padding:'calc(14px + env(safe-area-inset-top)) 18px 12px',background:'var(--hdr)',color:'#fff'}},
+        h('div',{onClick:()=>on('backTrips'),'data-back':'',style:{fontSize:26,lineHeight:1,cursor:'pointer',padding:'0 6px 3px 0'}},'‹'),
+        h('div',{style:{minWidth:0,fontSize:15,fontWeight:700,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}},
           shortPlace(R.from.name)+' → '+shortPlace(R.to.name))
       ):null,
-      h('div',{className:'scroll-hide',style:{flex:1,minHeight:0,overflowY:'auto',WebkitOverflowScrolling:'touch',padding:wide?'14px 22px 0':'4px 20px 0',display:'flex',flexDirection:'column'}},
-      // back to the list of trip suggestions — the alternatives live there
-      h('div',{onClick:()=>on('backTrips'),'data-back':'',
-        style:{display:'inline-flex',alignItems:'center',gap:6,alignSelf:'flex-start',padding:'4px 0 10px',fontSize:13.5,fontWeight:700,color:ACC,cursor:'pointer'}},
-        h('span',{style:{fontSize:18,lineHeight:1}},'‹'),T.backTrips),
-      h('div',{style:{fontSize:12,color:MUT,letterSpacing:'.06em',textTransform:'uppercase'}},mode==='arrive'?T.latestDep:mode==='by'?T.bestDep:T.plainDep),
-      h('div',{style:{display:'flex',alignItems:'baseline',gap:14}},
-        h('div',{style:{fontFamily:"'JetBrains Mono',monospace",fontSize:46,fontWeight:700,letterSpacing:'-.02em',color:ACC}},fmt(R.leaveBy)),
-        h('div',{style:{color:MUT,fontSize:13,lineHeight:1.35}},
-          h('span',{style:late?{color:'var(--red)',fontWeight:700}:undefined},T.arrivalWord+' '+fmt(R.arrive)+(R.arrive>=1440?T.plusDay:'')),
-          h('br'),durFmt(R.total))
-      ),
-      // Timeline
-      h('div',{style:{paddingTop:18}},
-        R.steps.map((step,i)=>h('div',{key:i,style:{display:'flex',gap:14}},
-          h('div',{style:{display:'flex',flexDirection:'column',alignItems:'center',width:14,flex:'none'}},
-            step.type==='depart'?h('div',{style:{width:12,height:12,borderRadius:'50%',border:'3px solid '+ACC,marginTop:3}}):null,
-            step.type==='ferry'?h('div',{style:{width:13,height:13,borderRadius:3,background:'var(--ferry)',transform:'rotate(45deg)',marginTop:4}}):null,
-            step.type==='arrive'?h('div',{style:{width:14,height:14,borderRadius:'50%',background:ACC,marginTop:3}}):null,
-            step.notLast?h('div',{style:{width:2,flex:1,background:'var(--line)',minHeight:34}}):null
+      h('div',{className:'scroll-hide',style:{flex:1,minHeight:0,overflowY:'auto',WebkitOverflowScrolling:'touch',padding:wide?'18px 18px 0':'6px 18px 0',display:'flex',flexDirection:'column'}},
+        // Summary: when to leave, when you are there, how long
+        h('div',{...(wide?{}:drag),style:{display:'flex',flexDirection:'column',gap:12,paddingBottom:14,borderBottom:showLegs?'1px solid var(--border2)':'none'}},
+          h('div',{style:{display:'flex',alignItems:'flex-end',justifyContent:'space-between',gap:12}},
+            h('div',null,
+              h('div',{style:{fontSize:12.5,color:MUT,fontWeight:600}},mode==='arrive'?T.latestDep:mode==='by'?T.bestDep:T.plainDep),
+              h('div',{'data-leave':'',style:{fontSize:34,fontWeight:800,letterSpacing:'-.02em',lineHeight:1.1}},fmt(R.leaveBy))),
+            h('div',{style:{textAlign:'right',fontSize:13.5,color:MUT,lineHeight:1.45}},
+              h('span',{'data-arrive':'',style:late?{color:'var(--red)',fontWeight:700}:{color:'var(--txt)',fontWeight:700}},T.arrivalWord+' '+fmt(R.arrive)+(R.arrive>=1440?T.plusDay:'')),
+              h('br'),durFmt(R.total)+(R.numFerries?' · '+T.ferriesN(R.numFerries):''))
           ),
-          h('div',{style:{flex:1,paddingBottom:18}},
-            h('div',{onClick:step.ferryIdx!=null?()=>on('openTT',step.ferryIdx):undefined,style:{cursor:step.ferryIdx!=null?'pointer':'default'}},
-              h('div',{style:{fontFamily:"'JetBrains Mono',monospace",fontSize:15,fontWeight:700,color:(step.type==='arrive'&&late)?'var(--red)':step.timeColor}},fmt(step.time)+(step.time>=1440?' +1':'')),
-              h('div',{style:{fontSize:15,fontWeight:600,fontFamily:"'Space Grotesk',sans-serif"}},step.title),
-              step.sub?h('div',{style:{fontSize:12,color:MUT}},step.sub):null,
-              step.hasSub2?h('div',{style:{fontSize:12,color:MUT,marginTop:1}},step.sub2):null,
-              step.warn?h('div',{style:{fontSize:11,color:'var(--red)',background:'rgba(255,107,107,.1)',border:'1px solid rgba(255,107,107,.35)',borderRadius:8,padding:'6px 9px',marginTop:6,fontWeight:600}},step.warn):null,
-              !step.warn&&step.tight?h('div',{style:{fontSize:11,color:'var(--amber)',background:'rgba(237,185,59,.1)',border:'1px solid rgba(237,185,59,.3)',borderRadius:8,padding:'6px 9px',marginTop:6,fontWeight:600}},step.tight):null,
-              step.alert?h('div',{style:{fontSize:11,color:'var(--amber)',background:'rgba(237,185,59,.1)',border:'1px solid rgba(237,185,59,.3)',borderRadius:8,padding:'6px 9px',marginTop:6}},'⚠ '+step.alert):null,
-              step.ferryIdx!=null?(()=>{
-                // Options come from the base plan so earlier departures stay
-                // pickable after choosing a later one. A couple of earlier
-                // departures are included too — for ferry #1 that means
-                // leaving home earlier; for later ferries they get a warning.
-                const base=results[selIdx];
-                const Fx=base.ferries[step.ferryIdx],bd=R.boarded[step.ferryIdx];
-                const minT=(base.kaiArr||[])[step.ferryIdx]??bd;
-                const opts=[...Fx.dep.filter(d=>d<minT).slice(-2),...Fx.dep.filter(d=>d>=minT).slice(0,4)];
-                if(!opts.includes(bd)){opts.push(bd);opts.sort((a,b)=>a-b);}
-                return opts.length>1?h('div',{style:{display:'flex',gap:6,marginTop:7,flexWrap:'wrap'}},
-                  opts.map(d=>{
-                    const risky=step.ferryIdx>0&&d<minT;
-                    const tight=!risky&&d>=minT&&d-minT<margin;
-                    return h('div',{key:d,onClick:e=>{e.stopPropagation();on('pickDep',{ferryIdx:step.ferryIdx,dep:d});},
-                      style:{padding:'5px 11px',borderRadius:9,fontFamily:"'JetBrains Mono',monospace",fontSize:12,fontWeight:700,cursor:'pointer',
-                        background:d===bd?'rgba(55,194,240,.18)':PANEL,
-                        color:d===bd?'var(--ferry)':(risky||tight)?'var(--amber)':MUT,
-                        border:'1px solid '+(d===bd?'var(--ferry)':(risky||tight)?'rgba(237,185,59,.45)':'var(--border)')}},
-                      fmt(d)+(d>=1440?' +1':''));
-                  })
-                ):null;
-              })():null
-            )
-          )
-        ))
-      ),
-      // Footer: share and timetables. marginTop:auto keeps it at the foot of
-      // the panel when the timeline is short, sticky keeps it there on scroll
-      h('div',{style:{position:'sticky',bottom:0,background:'var(--sheet)',borderTop:'1px solid var(--border2)',marginTop:'auto',paddingTop:4}},
-        h('div',{style:{display:'flex',alignItems:'center',gap:12,padding:'12px 0 20px'}},
-        h('div',{onClick:()=>on('share'),style:{padding:'14px 18px',borderRadius:16,background:PANEL,border:'1px solid '+(shared?ACC:'var(--border)'),color:shared?ACC:'var(--txt)',fontSize:14,fontWeight:700,fontFamily:"'Space Grotesk',sans-serif",cursor:'pointer',whiteSpace:'nowrap'}},shared?T.copied:T.share),
-        R.numFerries>0&&h('div',{onClick:()=>on('openTT',0),style:{flex:1,textAlign:'center',padding:'14px 22px',borderRadius:16,background:ACC,color:'var(--onacc)',fontSize:14,fontWeight:700,fontFamily:"'Space Grotesk',sans-serif",cursor:'pointer'}},T.timetables)
+          // collapsed: the legs at a glance, and the way to the details
+          showLegs?null:h(LegBadges,{R,T}),
+          wide?null:h('div',{onClick:()=>setOpen(o=>!o),'data-details':'',style:{alignSelf:'flex-start',fontSize:13.5,fontWeight:700,color:'var(--ferry)',cursor:'pointer'}},
+            open?T.hideDetails+' ▾':T.showDetails+' ▴')
+        ),
+        // Legs
+        showLegs?h('div',{'data-legs':'',style:{padding:'16px 0 18px'}},rows):null,
+        // Footer: start navigation, share. Sticky at the foot of the sheet
+        h('div',{style:{position:'sticky',bottom:0,zIndex:3,background:'var(--sheet)',marginTop:'auto',display:'flex',gap:10,padding:'12px 0 calc(16px + env(safe-area-inset-bottom))',borderTop:showLegs?'1px solid var(--border2)':'none'}},
+          h('div',{onClick:()=>on('share'),style:{padding:'15px 18px',borderRadius:14,background:'var(--chip)',color:shared?ACC:'var(--txt)',fontSize:15,fontWeight:700,cursor:'pointer',whiteSpace:'nowrap'}},shared?T.copied:T.share),
+          h('div',{onClick:()=>on('startNav'),'data-start':'',style:{flex:1,textAlign:'center',padding:'15px 18px',borderRadius:14,background:'var(--hdr)',color:'#fff',fontSize:15,fontWeight:700,cursor:'pointer',whiteSpace:'nowrap'}},'▶\uFE0E '+T.navStartLong)
         )
-      )
       )
     )
   );
@@ -1506,17 +1581,23 @@ function TimetableScreen({result,selectedFerry,now,T,lang,on}){
   // so missing a late departure still shows tonight's and tomorrow's options
   const items=(F.allDeps||F.dep.map(t=>({t,cancelled:false}))).filter(d=>d.t>=center-90&&d.t<=center+1440)
     .map(d=>({time:fmt(d.t),arr:fmt(d.t+F.crossingMin),isB:d.t===boarded&&!d.cancelled,nextDay:d.t>=1440,cancelled:d.cancelled}));
-  return h('div',{className:'scroll-hide',style:{position:'absolute',inset:0,overflowY:'auto',paddingBottom:'calc(84px + env(safe-area-inset-bottom))'}},
-    h('div',{style:{padding:'calc(18px + env(safe-area-inset-top)) 24px 0',display:'flex',alignItems:'center',gap:14}},
-      h('div',{onClick:()=>on('backToResults'),style:{width:40,height:40,borderRadius:'50%',background:PANEL,display:'flex',alignItems:'center',justifyContent:'center',fontSize:20,cursor:'pointer'}},'‹'),
-      h('div',{style:{fontFamily:"'Space Grotesk',sans-serif",fontSize:22,fontWeight:700}},T.timetables),
-      F.isLive?null:h(DataBadge,{src:'demo'})
+  return h('div',{className:'scroll-hide','data-timetable':'',style:{position:'absolute',inset:0,overflowY:'auto',paddingBottom:'calc(24px + env(safe-area-inset-bottom))'}},
+    h('div',{style:{background:'var(--hdr)',color:'#fff',padding:'calc(14px + env(safe-area-inset-top)) 16px 14px'}},
+      h('div',{style:{display:'flex',alignItems:'center',gap:10}},
+        h('div',{onClick:()=>on('backToResults'),'data-back':'',style:{fontSize:28,lineHeight:1,cursor:'pointer',padding:'0 8px 4px 2px'}},'‹'),
+        h('div',{style:{fontSize:20,fontWeight:800}},T.timetables),
+        F.isLive?null:h(DataBadge,{src:'demo'})
+      ),
+      result.ferries.length===1&&h('div',{style:{display:'flex',alignItems:'center',gap:7,paddingTop:10,fontSize:14,fontWeight:700,opacity:.92}},
+        h(ShipIcon,{size:13,color:'#fff'}),F.name),
+      result.ferries.length>1&&h('div',{className:'scroll-hide',style:{display:'flex',gap:8,paddingTop:12,overflowX:'auto'}},
+        result.ferries.map((f,i)=>h('div',{key:i,onClick:()=>on('setFerry',i),
+          style:{flex:'0 0 auto',display:'inline-flex',alignItems:'center',gap:6,padding:'8px 12px',borderRadius:20,fontSize:12.5,fontWeight:700,cursor:'pointer',whiteSpace:'nowrap',
+            background:selectedFerry===i?'#fff':'rgba(255,255,255,.12)',color:selectedFerry===i?'var(--hdr)':'#fff'}},
+          h(ShipIcon,{size:12,color:selectedFerry===i?'var(--ferry)':'#fff'}),f.name))
+      )
     ),
-    result.ferries.length>1&&h('div',{style:{display:'flex',gap:8,padding:'12px 24px 0',overflowX:'auto',className:'scroll-hide'}},
-      result.ferries.map((f,i)=>h('div',{key:i,onClick:()=>on('setFerry',i),
-        style:{flex:'0 0 auto',padding:'9px 14px',borderRadius:12,fontSize:12,fontWeight:700,cursor:'pointer',whiteSpace:'nowrap',background:selectedFerry===i?ACC:PANEL,color:selectedFerry===i?'var(--onacc)':'var(--txt)'}},f.name))
-    ),
-    h('div',{style:{padding:'10px 24px',display:'flex',gap:18,color:MUT,fontSize:12}},
+    h('div',{style:{padding:'12px 20px 6px',display:'flex',gap:18,color:MUT,fontSize:12}},
       h('span',null,T.crossingL(F.crossingMin)),
       h('span',null,T.next24),
       boarded!=null&&h('span',null,T.yourFerryMarked)
@@ -1527,70 +1608,14 @@ function TimetableScreen({result,selectedFerry,now,T,lang,on}){
     h('div',{style:{padding:'6px 20px 0',display:'flex',flexDirection:'column',gap:8}},
       items.length===0
         ?h('div',{style:{textAlign:'center',padding:40,color:MUT}},T.noDeps)
-        :items.map((t,i)=>h('div',{key:i,style:{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'15px 18px',borderRadius:14,opacity:t.cancelled?.55:1,background:t.isB?'rgba(43,217,208,.12)':PANEL,border:'1px solid '+(t.isB?ACC:t.cancelled?'rgba(255,90,90,.35)':'var(--border)')}},
+        :items.map((t,i)=>h('div',{key:i,style:{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'15px 18px',borderRadius:14,opacity:t.cancelled?.55:1,background:t.isB?'rgba(14,134,196,.08)':PANEL,border:'1px solid '+(t.isB?'var(--ferry)':t.cancelled?'rgba(255,90,90,.35)':'var(--border2)')}},
           h('div',{style:{display:'flex',alignItems:'center',gap:14}},
-            h('span',{style:{fontFamily:"'JetBrains Mono',monospace",fontSize:18,fontWeight:700,color:t.isB?ACC:'var(--txt)',textDecoration:t.cancelled?'line-through':'none'}},t.time),
+            h('span',{style:{fontFamily:"'DM Sans',sans-serif",fontSize:18,fontWeight:800,color:t.isB?'var(--ferry)':'var(--txt)',textDecoration:t.cancelled?'line-through':'none'}},t.time),
             h('span',{style:{fontSize:12,color:MUT}},'→ '+t.arr),
             t.nextDay?h('span',{style:{fontSize:10,fontWeight:700,color:'var(--ferry)',background:'rgba(55,194,240,.12)',padding:'2px 7px',borderRadius:8,letterSpacing:'.04em'}},T.tomorrow):null
           ),
           t.cancelled?h('span',{style:{fontSize:12,fontWeight:700,color:'var(--red)'}},T.cancelledB)
-            :t.isB?h('span',{style:{fontSize:12,fontWeight:700,color:ACC}},T.yourFerry):null
-        ))
-    )
-  );
-}
-
-// ── NextFerryScreen ────────────────────────────────────────────────────────
-function NextFerryScreen({T,lang,now,nfText,nfSugs,nfStop,nfDeps,nfLoading,tripFerries,on}){
-  // the ferries on the trip you planned, one tap from their departures
-  const mine=(tripFerries||[]).filter((f,i,a)=>f.stopId&&a.findIndex(g=>g.stopId===f.stopId)===i);
-  const deps=nfDeps?nfDeps.deps.filter(d=>d.t>=now-5&&d.t<=now+1440).slice(0,40):null;
-  return h('div',{className:'scroll-hide',style:{position:'absolute',inset:0,overflowY:'auto',paddingBottom:'calc(84px + env(safe-area-inset-bottom))'}},
-    h('div',{style:{padding:'calc(22px + env(safe-area-inset-top)) 24px 14px'}},
-      h('div',{style:{fontFamily:"'Space Grotesk',sans-serif",fontSize:30,fontWeight:700,letterSpacing:'-.02em'}},T.nextTitle)
-    ),
-    h('div',{style:{padding:'0 20px',display:'flex',flexDirection:'column',gap:12}},
-      h('div',{style:{background:PANEL,borderRadius:16,padding:'12px 14px'}},
-        h('div',{style:{display:'flex',alignItems:'center',gap:10}},
-          h('span',{style:{fontSize:15}},'⛴'),
-          h('input',{type:'text',value:nfText,placeholder:T.quayPH,onChange:e=>on('nfText',e.target.value),
-            style:{flex:1,minWidth:0,background:'transparent',border:'none',outline:'none',color:'var(--txt)',fontSize:16,fontWeight:600,fontFamily:"'Space Grotesk',sans-serif"}}),
-          nfText&&h('div',{onClick:()=>on('nfClear'),style:{color:MUT,cursor:'pointer',fontSize:14,padding:'0 4px'}},'✕')
-        ),
-        nfSugs.length>0&&h('div',{style:{marginTop:8,borderRadius:10,overflow:'hidden',border:'1px solid var(--border)'}},
-          nfSugs.map((q,i)=>h('div',{key:q.id,onClick:()=>on('nfSelect',q),style:{padding:'11px 14px',cursor:'pointer',background:i%2?'var(--suga)':'var(--sugb)',fontSize:13}},q.name))
-        )
-      ),
-      !nfStop&&!nfText&&mine.length>0&&h('div',{'data-tripferries':''},
-        h('div',{style:{fontSize:12,color:MUT,letterSpacing:'.06em',textTransform:'uppercase',fontWeight:700,padding:'6px 4px 8px'}},T.onYourTrip),
-        h('div',{style:{background:PANEL,borderRadius:16,overflow:'hidden'}},
-          mine.map((f,i)=>h('div',{key:f.stopId,onClick:()=>on('nfSelect',{id:f.stopId,name:f.fromKai||f.name}),
-            style:{display:'flex',alignItems:'center',gap:12,padding:'15px 16px',cursor:'pointer',borderTop:i?'1px solid var(--border2)':'none'}},
-            h('span',{style:{width:30,height:30,borderRadius:'50%',background:'var(--ferry)',display:'flex',alignItems:'center',justifyContent:'center',flex:'none'}},
-              h('svg',{width:14,height:14,viewBox:'0 0 12 12'},h('path',{d:'M1 7h10l-1.6 3H2.6z M3 6V3.5h5L9.5 6z',fill:'#fff'}))),
-            h('div',{style:{flex:1,minWidth:0}},
-              h('div',{style:{fontSize:15,fontWeight:600}},shortFerry(f.name)),
-              h('div',{style:{fontSize:12,color:MUT}},T.depsFrom(shortStop(f.fromKai)||shortFerry(f.name)))),
-            h('div',{style:{color:MUT,fontSize:18}},'›')))
-        )
-      ),
-      nfLoading&&h('div',{style:{textAlign:'center',color:MUT,padding:20,fontSize:20}},'⟳'),
-      nfDeps&&nfDeps.alerts.length>0&&h('div',{style:{padding:'10px 14px',borderRadius:12,background:'rgba(237,185,59,.1)',border:'1px solid rgba(237,185,59,.35)',fontSize:12,color:'var(--amber)',lineHeight:1.45}},
-        nfDeps.alerts.slice(0,2).map((a,i)=>h('div',{key:i},'⚠ '+a))),
-      deps&&(deps.length===0
-        ?h('div',{style:{textAlign:'center',padding:30,color:MUT}},T.noDeps)
-        :h('div',{style:{display:'flex',flexDirection:'column',gap:8}},
-          deps.map((d,i)=>{
-            const dm=d.t-now,first=i===0&&!d.cancelled;
-            return h('div',{key:i,style:{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'14px 18px',borderRadius:14,opacity:d.cancelled?.55:1,background:first?'rgba(43,217,208,.12)':PANEL,border:'1px solid '+(d.cancelled?'rgba(255,90,90,.35)':first?ACC:'var(--border)')}},
-              h('div',{style:{display:'flex',alignItems:'center',gap:12}},
-                h('span',{style:{fontFamily:"'JetBrains Mono',monospace",fontSize:18,fontWeight:700,textDecoration:d.cancelled?'line-through':'none',color:first?ACC:'var(--txt)'}},fmt(d.t)),
-                d.t>=1440?h('span',{style:{fontSize:10,fontWeight:700,color:'var(--ferry)',background:'rgba(55,194,240,.12)',padding:'2px 7px',borderRadius:8,letterSpacing:'.04em'}},T.tomorrow):null
-              ),
-              d.cancelled?h('span',{style:{fontSize:12,fontWeight:700,color:'var(--red)'}},T.cancelledB)
-                :dm>=0&&dm<600?h('span',{style:{fontSize:12,color:first?ACC:MUT,fontWeight:600}},T.inMin(dm)):null
-            );
-          })
+            :t.isB?h('span',{style:{fontSize:12,fontWeight:700,color:'var(--ferry)'}},T.yourFerry):null
         ))
     )
   );
@@ -1745,7 +1770,7 @@ function NavScreen({R,now,margin,lang,T,on}){
       navErr?h('div',{style:{color:'var(--red)',fontSize:13}},'⚠ '+navErr)
       :!pos?h('div',{style:{color:MUT,fontSize:14,textAlign:'center',padding:8}},'⟳ '+T.navGps)
       :info.arrived?h('div',{style:{textAlign:'center',padding:6}},
-        h('div',{style:{fontFamily:"'Space Grotesk',sans-serif",fontSize:24,fontWeight:700,color:ACC}},T.navArrived),
+        h('div',{style:{fontFamily:"'DM Sans',sans-serif",fontSize:24,fontWeight:700,color:ACC}},T.navArrived),
         h('div',{style:{fontSize:13,color:MUT,marginTop:4}},T.navArrivedSub))
       :h('div',null,
         info.ferry?h('div',{style:{display:'flex',alignItems:'center',gap:8,marginBottom:8,padding:'8px 12px',borderRadius:12,background:catchOk?'rgba(43,217,208,.1)':'rgba(255,107,107,.1)',border:'1px solid '+(catchOk?'rgba(43,217,208,.4)':'rgba(255,107,107,.4)')}},
@@ -1756,30 +1781,17 @@ function NavScreen({R,now,margin,lang,T,on}){
         ):null,
         h('div',{style:{display:'flex',alignItems:'baseline',justifyContent:'space-between'}},
           h('div',null,
-            h('span',{style:{fontFamily:"'JetBrains Mono',monospace",fontSize:24,fontWeight:700}},fmtKm(info.destKm)),
+            h('span',{style:{fontFamily:"'DM Sans',sans-serif",fontSize:24,fontWeight:700}},fmtKm(info.destKm)),
             h('span',{style:{fontSize:12,color:MUT,marginLeft:8}},T.navToDest)),
           h('div',{style:{textAlign:'right'}},
-            h('div',{style:{fontFamily:"'JetBrains Mono',monospace",fontSize:16,fontWeight:700,color:ACC}},fmt(info.destEta)),
+            h('div',{style:{fontFamily:"'DM Sans',sans-serif",fontSize:16,fontWeight:700,color:ACC}},fmt(info.destEta)),
             h('div',{style:{fontSize:10,color:MUT}},T.navEta)),
           h('div',{style:{textAlign:'right'}},
-            h('div',{style:{fontFamily:"'JetBrains Mono',monospace",fontSize:16,fontWeight:700}},info.speedKmh),
+            h('div',{style:{fontFamily:"'DM Sans',sans-serif",fontSize:16,fontWeight:700}},info.speedKmh),
             h('div',{style:{fontSize:10,color:MUT}},T.navKmh))
         )
       )
     )
-  );
-}
-
-// ── TabBar ─────────────────────────────────────────────────────────────────
-function TabBar({screen,hasResult,T,on}){
-  if(screen==='nav')return null;
-  const c=s=>(s===screen||(s==='plan'&&(screen==='results'||screen==='timetable')))?ACC:MUT;
-  const tab=(key,icon,label,cb)=>h('div',{onClick:cb,style:{flex:1,textAlign:'center',cursor:'pointer',color:c(key)}},
-    h('div',{style:{fontSize:20,lineHeight:1}},icon),
-    h('div',{style:{fontSize:11,fontWeight:600,marginTop:5}},label));
-  return h('div',{style:{position:'absolute',left:0,right:0,bottom:0,height:'calc(74px + env(safe-area-inset-bottom))',background:'var(--glass)',backdropFilter:'blur(12px)',borderTop:'1px solid var(--border2)',display:'flex',alignItems:'flex-start',padding:'12px 30px 0'}},
-    tab('plan','⌕',T.tabPlan,()=>on('tab','plan')),
-    tab('nextferry','⛴',T.tabNext,()=>on('tab','nextferry'))
   );
 }
 
@@ -1801,11 +1813,6 @@ function App(){
   const lang='no';
   const [vehicle,setVehicle]=useState(()=>{try{const v=localStorage.getItem('fn_vehicle');return VEHICLES[v]?v:'car';}catch(e){return 'car';}});
   const [anchors,setAnchors]=useState({});
-  const [nfText,setNfText]=useState('');
-  const [nfSugs,setNfSugs]=useState([]);
-  const [nfStop,setNfStop]=useState(null);
-  const [nfDeps,setNfDeps]=useState(null);
-  const [nfLoading,setNfLoading]=useState(false);
   const T=STR[lang];
   const [date,setDate]=useState(todayOslo);
   const [mode,setMode]=useState('now');
@@ -1824,6 +1831,7 @@ function App(){
   useEffect(()=>{onErrorLog=setLog;return()=>{onErrorLog=null;};},[]);
   const [selectedFerry,setSelectedFerry]=useState(0);
   const [mapFull,setMapFull]=useState(false);
+  const [sheetOpen,setSheetOpen]=useState(false); // trip page: legs shown over the map
   useEffect(()=>{setMapFull(false);},[screen]);
   const [now,setNow]=useState(nowMinutes);
   const [shared,setShared]=useState(false);
@@ -1919,12 +1927,6 @@ function App(){
     const t=setTimeout(()=>searchPlaces(viaText).then(setViaSugs).catch(e=>logError('stedssøk',e)),350);
     return()=>clearTimeout(t);
   },[viaText,via]);
-
-  useEffect(()=>{
-    if(nfText.length<2||(nfStop&&nfStop.name===nfText)){setNfSugs([]);return;}
-    const t=setTimeout(()=>searchQuays(nfText).then(setNfSugs).catch(e=>logError('kaisøk',e)),350);
-    return()=>clearTimeout(t);
-  },[nfText,nfStop]);
 
   const baseResult=results?results[selIdx]:null;
   const anchor=anchors[selIdx]||null;
@@ -2037,8 +2039,9 @@ function App(){
       case 'margin': setMargin(data);break;
       case 'preset': setMargin(data);break;
       case 'findRoute': runPlan(from,to,via);break;
-      case 'openTrip': setSelIdx(data);setSelectedFerry(0);setScreen('results');if(from&&to)addRecent(from,to);break;
-      case 'selAlt': setSelIdx(data);setSelectedFerry(0);break;
+      case 'openTrip': setSelIdx(data);setSelectedFerry(0);setSheetOpen(false);setScreen('results');if(from&&to)addRecent(from,to);break;
+      case 'selAlt': setSelIdx(data);setSelectedFerry(0);setSheetOpen(false);break;
+      case 'sheet': setSheetOpen(!!data);break;
       case 'share':{
         if(!result)break;
         const url=buildShareUrl({from:result.from,to:result.to,via:result.viaPoint,date,mode,timeMin,margin,vehicle});
@@ -2059,15 +2062,6 @@ function App(){
         break;}
       case 'vehicle':{setVehicle(data);try{localStorage.setItem('fn_vehicle',data);}catch(e){}break;}
       case 'pickDep': setAnchors(a=>({...a,[selIdx]:data}));break;
-      case 'nfText': setNfText(data);setNfStop(null);break;
-      case 'nfSelect':{
-        setNfStop(data);setNfText(data.name);setNfSugs([]);setNfLoading(true);setNfDeps(null);
-        getFerryDeps(data.id,todayOslo())
-          .then(r=>setNfDeps(r))
-          .catch(()=>setNfDeps({deps:[],alerts:[]}))
-          .finally(()=>setNfLoading(false));
-        break;}
-      case 'nfClear': setNfText('');setNfStop(null);setNfSugs([]);setNfDeps(null);break;
       case 'startNav': setMapFull(false);setScreen('nav');break;
       case 'mapFull': setMapFull(true);break;
       case 'mapSmall': setMapFull(false);break;
@@ -2081,7 +2075,6 @@ function App(){
       case 'backToResults': setScreen('results');break;
       case 'openTT': if(result?.ferries?.length>0){setSelectedFerry(data||0);setScreen('timetable');}break;
       case 'setFerry': setSelectedFerry(data);break;
-      case 'tab': setScreen(data);break;
     }
   }
 
@@ -2091,11 +2084,9 @@ function App(){
 
   const panel=[
     screen==='plan'&&h(PlanScreen,{key:'plan',from,to,via,fromText,toText,viaText,fromSugs,toSugs,viaSugs,showVia,date,mode,timeMin,margin,now,loading,error,gkeyFault,log,logCopied,recents,geoLoading,results,selIdx,fresh:resultsKey===wantKey,wantKey,haveKey:resultsKey,errKey,T,lang,on}),
-    screen==='results'&&result&&h(ResultsScreen,{key:'res',results,selIdx,result,mode,margin,timeMin,shared,vehicle,T,lang,wide:split,on}),
+    screen==='results'&&result&&h(ResultsScreen,{key:'res',results,selIdx,result,mode,margin,timeMin,shared,vehicle,T,lang,wide:split,open:sheetOpen,on}),
     screen==='timetable'&&result&&h(TimetableScreen,{key:'tt',result,selectedFerry,now,T,lang,on}),
-    screen==='nextferry'&&h(NextFerryScreen,{key:'nf',T,lang,now,nfText,nfSugs,nfStop,nfDeps,nfLoading,tripFerries:(result||results?.[selIdx])?.ferries,on}),
-    navMode&&h(NavScreen,{key:'nav',R:result,now,margin,lang,T,on}),
-    h(TabBar,{key:'tabs',screen,hasResult:!!result,T,on})
+    navMode&&h(NavScreen,{key:'nav',R:result,now,margin,lang,T,on})
   ];
 
   const frame={width:'100%',height:'100%',overflow:'hidden',background:'var(--bg)',position:'relative',isolation:'isolate',color:'var(--txt)',fontFamily:"'DM Sans',sans-serif"};

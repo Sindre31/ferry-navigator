@@ -37,7 +37,7 @@ const sugCount = await m.locator('text=Bergen, Vestland').count();
 console.log('suggestions after select:', sugCount <= 1 ? 'OK closed' : 'FAIL still open (' + sugCount + ')');
 await m.screenshot({ path: SHOT + '/1-mobile-plan.png' });
 await search(m);
-await m.waitForFunction(() => [...document.querySelectorAll('div')].some(e => e.style.fontSize === '46px'), null, { timeout: 10000 });
+await m.waitForFunction(() => !!document.querySelector('[data-leave]'), null, { timeout: 10000 });
 console.log('route planned: OK');
 
 // share button → clipboard
@@ -51,7 +51,7 @@ await m.screenshot({ path: SHOT + '/2-mobile-results.png' });
 const m2 = await mctx.newPage();
 m2.on('pageerror', e => errors.push('share pageerror: ' + e.message));
 await m2.goto(clip.replace(/^https?:\/\/[^/]+\//, 'http://127.0.0.1:8741/'), { waitUntil: 'domcontentloaded' });
-await m2.waitForFunction(() => [...document.querySelectorAll('div')].some(e => e.style.fontSize === '46px'), null, { timeout: 10000 });
+await m2.waitForFunction(() => !!document.querySelector('[data-leave]'), null, { timeout: 10000 });
 console.log('shared link → results screen: OK');
 await m2.screenshot({ path: SHOT + '/3-shared-link.png' });
 await mctx.close();

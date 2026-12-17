@@ -21,13 +21,12 @@ await p.locator('text=Ålesund, Møre og Romsdal').first().click();
 // open the coastal 2-ferry alternative
 await openTrip(p, '2 ferger ·');
 
-const getLeave = () => p.$$eval('div', els => els.find(e => e.style.fontSize === '46px').textContent);
-// ferry step times (15px mono, colored #37C2F0)
-const getFerryTimes = () => p.$$eval('div', els => els.filter(e => e.style.fontSize === '15px' && e.style.fontFamily.includes('JetBrains') && /^\d\d:\d\d/.test(e.textContent)).map(e => e.textContent));
-// chips grouped per ferry step: rows of 12px mono cursor divs — collect with parent order
+const getLeave = () => p.locator('[data-leave]').first().textContent();
+// ferry step times: the time column of the ferry points (blue)
+const getFerryTimes = () => p.$$eval('[data-steptime]', els => els.filter(e => e.style.color === 'var(--ferry)').map(e => e.textContent));
+// departure chips, one row per ferry leg
 const clickChip = (stepIdx, chipIdx) => p.evaluate(([si, ci]) => {
-  const rows = [...document.querySelectorAll('div')].filter(e => e.style.display === 'flex' && e.style.marginTop === '7px');
-  rows[si].children[ci].click();
+  document.querySelectorAll('[data-deps]')[si].children[ci].click();
 }, [stepIdx, chipIdx]);
 
 const leave0 = await getLeave(); const ferries0 = await getFerryTimes();

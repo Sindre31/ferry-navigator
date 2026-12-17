@@ -21,17 +21,17 @@ await p.locator('text=Bergen, Vestland').first().click();
 await inputs.nth(1).fill('Ålesund');
 await p.locator('text=Ålesund, Møre og Romsdal').first().click();
 await search(p);
-const getLeave = () => p.$$eval('div', els => els.find(e => e.style.fontSize === '46px').textContent);
+const getLeave = () => p.locator('[data-leave]').first().textContent();
 const leave = await getLeave();
 console.log('depart-at leaves exactly:', leave, leave === '12:08' ? 'OK exactly 12:08' : 'FAIL moved off 12:08');
 
-// tab bar visible on the trip, and a way back to the suggestions
-const planTab = await p.locator('div:text-is("Reise")').count();
+// no tab bar (the app is only the trip), and a way back to the suggestions
+const planTab = await p.locator('div:text-is("Reise"), div:text-is("Avganger")').count();
 const backBtn = await p.locator('[data-back]').count();
-console.log('trip: tab bar', planTab >= 1 ? 'OK visible' : 'FAIL', '| back to suggestions', backBtn === 1 ? 'OK' : 'FAIL');
+console.log('trip: no tab bar', planTab === 0 ? 'OK' : 'FAIL ' + planTab, '| back to suggestions', backBtn === 1 ? 'OK' : 'FAIL');
 
 // tight: pick an earlier ferry #1 chip reachable from requested time with <buffer slack
-await p.$$eval('div', els => { const c = els.filter(e => e.children.length === 0 && /^\d\d:\d\d( \+1)?$/.test(e.textContent) && e.style.cursor === 'pointer' && e.style.fontSize === '12px'); c[1].click(); });
+await p.$$eval('div', els => { const c = els.filter(e => e.hasAttribute('data-dep')); c[1].click(); });
 await p.waitForTimeout(400);
 const tight = await p.locator('text=Dårlig tid').count();
 const lateW = await p.locator('text=etter denne avgangen').count();

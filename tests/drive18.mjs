@@ -16,7 +16,9 @@ await p.waitForSelector('input[type=text]');
 // light by default, even when the OS asks for dark
 const bg1 = await p.evaluate(() => getComputedStyle(document.body).backgroundColor);
 const txt = await p.evaluate(() => getComputedStyle([...document.querySelectorAll('div')].find(e => e.textContent === 'Hvor skal du?')).color);
-console.log('default light bg:', bg1, '| heading', txt, bg1 === 'rgb(233, 237, 242)' && txt === 'rgb(23, 34, 43)' ? 'OK' : 'FAIL');
+// the search sits in a dark header with white text; the page itself is light
+const hdr = await p.evaluate(() => getComputedStyle(document.querySelector('[data-header]')).backgroundColor);
+console.log('default light bg:', bg1, '| heading', txt, 'on', hdr, bg1 === 'rgb(233, 237, 242)' && txt === 'rgb(255, 255, 255)' && hdr === 'rgb(20, 33, 61)' ? 'OK' : 'FAIL');
 
 // no theme switch, and an old dark choice left on the device is ignored
 console.log('no theme switch:', (await p.locator('[title="Tema"]').count()) === 0 ? 'OK' : 'FAIL');

@@ -13,7 +13,9 @@ python3 -m http.server 8741 &
 node tests/driveN.mjs
 ```
 
-Søkeskjermen planlegger av seg selv (ingen «Finn rute»-knapp) og viser reiseforslag; et trykk åpner en reise. Felles steg for dette ligger i `tests/ui.mjs` (`search`, `trips`, `openTrip`, `toSearch`, `when`, `buffer`) — bruk dem i nye tester.
+Søkeskjermen planlegger av seg selv (ingen «Finn rute»-knapp) og viser reiseforslag; et trykk åpner en reise på kartet, og «Se detaljer» drar opp etappene. Felles steg for dette ligger i `tests/ui.mjs` (`search`, `trips`, `openTrip`, `openDetails`, `toSearch`, `when`, `buffer`) — bruk dem i nye tester. `openTrip` åpner detaljene selv; send `{ details: false }` for å bli stående på kartet.
+
+Testene finner elementene via `data-`-attributter, ikke inline-stiler: `[data-leave]` (avreisetiden), `[data-steptime]`, `[data-dep]`/`[data-deps]` (avgangsvalg, `data-sel="1"` er valgt), `[data-tt]` (Rutetider), `[data-ferryleg]`, `[data-place]`, `[data-start]`, `[data-back]`, `[data-sheet]`, `[data-details]`.
 
 Testene forventer `index.html` med:
 - `vendor/react.js` + `vendor/react-dom.js` (React 18 UMD)
@@ -25,9 +27,9 @@ Testene forventer `index.html` med:
 | drive.mjs | Mobil fullskjerm, planlegging, deling, delt lenke, SW |
 | drive2 | Rutealternativer, bytte, fergenavn A–B |
 | drive4 | Min posisjon, via-punkt, ingen pris, avvik, favoritter |
-| drive5 | Avreisemodus, ingen språk-/temabryter, avgangschips, neste ferge |
+| drive5 | Avreisemodus, ingen språk-/temabryter, avgangschips, ingen avgangsfane — Rutetider fra fergeetappen |
 | drive6 | Velg avgang frem/tilbake |
-| drive7 | Ingen pris eller kjøretøyvelger; foten har Del + Rutetider |
+| drive7 | Ingen pris eller kjøretøyvelger; foten har Del + Start, Rutetider på hver fergeetappe |
 | drive8 | Slider fjernet, tidsinput, favoritter-persistens |
 | drive9 | −5 min buffer |
 | drive10 | Kaiankomst, favoritter fra/til, standardmodus |
@@ -36,20 +38,21 @@ Testene forventer `index.html` med:
 | drive13 | Ingen tidsbobler på kartet; ankomst oppdateres ved fergebytte |
 | drive14 | Navigasjonsmodus (GPS-simulering) |
 | drive15 | Ferge 1 flytter avreise; ferge 2 varsler |
-| drive16 | Avreise kl. er presis, meny, iPad stående/liggende/mini + mobil liggende |
+| drive16 | Avreise kl. er presis, ingen fanelinje, iPad stående/liggende/mini + mobil liggende |
 | drive17 | Enkel reiseside (ingen chips/beste tider), kart i fullskjerm |
-| drive18 | Lyse farger |
+| drive18 | Lyse farger, mørk topp |
 | drive19 | Auto-oppdatering, omruting, live fartøy, offline-plan |
 | drive20 | Tidsmodus: Nå / Innen / Kl. / Ankomst |
 | drive21 | Avvist Google-nøkkel: fallback til OSRM + melding |
 | drive22 | Feillogg: fangst, visning, kopiering, tømming, sending til /api/log |
 | drive23 | TomTom-ruting: brukes først, får avreise-/ankomsttid, reserve uten nøkkel og ved feil |
 | drive24 | TomTom-kart + trafikklag: nøkkel fra /api/config, huskes, alltid lys stil, Kartverket i farger uten nøkkel, OSM hvis Kartverket feiler |
+| drive25 | Kartet først: ruta i fullskjerm med kort ark, «Se detaljer», sveip opp, arket huskes over rutetabellen |
 | apilog | `api/log.js` uten nettleser: gyldige og ugyldige kall, avkorting, død webhook |
 | apiroute | `api/route.js` uten nettleser: validering, nøkkel på serveren, TomTom → OSRM-format, feilkoder |
 
 Screenshots havner i `$SHOT_DIR` (standard `/tmp/ferrynav-shots`).
 
-Alle 24 nettlesertestene skal være grønne. `drive3`, `drive4` og `drive7` planlegger «nå», og mocken har ingen ferger etter kl. 22 — kjørt sent på kvelden feiler de (også før denne endringen). `node tests/apilog.mjs` og `node tests/apiroute.mjs` kjører uten server. `mock.html` genererer rutetider for i dag og i
+Alle 25 nettlesertestene skal være grønne. `drive3`, `drive4` og `drive7` planlegger «nå», og mocken har ingen ferger etter kl. 22 — kjørt sent på kvelden feiler de (også før denne endringen). `node tests/apilog.mjs` og `node tests/apiroute.mjs` kjører uten server. `mock.html` genererer rutetider for i dag og i
 morgen i Oslo-tid, slik at appen bruker «live» data (ikke demo-rutene) og
 innstilte avganger havner innenfor rutetabellens vindu uansett når testene kjøres.

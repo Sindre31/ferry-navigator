@@ -31,23 +31,23 @@ await openTrip(p, '1 ferge ·');
 console.log('trip list:', ferryChip >= 1 && noFerryChip >= 1 ? 'OK both alternatives shown' : `FAIL (ferry=${ferryChip}, none=${noFerryChip})`);
 
 // Ferry named from–to?
-const ferryStep = await p.locator('text=Ferge · Lavik – Oppedal').count();
+const ferryStep = await p.locator('[data-ferryleg="Lavik – Oppedal"]').count();
 console.log('ferry from–to name:', ferryStep === 1 ? 'OK "Lavik – Oppedal"' : 'FAIL (' + ferryStep + ')');
 await p.screenshot({ path: SHOT + '/5-alternatives.png' });
 
 // Switch to the no-ferry alternative
 await openTrip(p, 'Uten ferge ·');
-const noFerryTimeline = await p.locator('text=Ferge · Lavik – Oppedal').count();
-const departs = await p.locator('text=Avreise Bergen').count();
+const noFerryTimeline = await p.locator('[data-ferryleg="Lavik – Oppedal"]').count();
+const departs = await p.locator('[data-place=depart] >> text=Bergen').count();
 console.log('switch to no-ferry:', departs >= 1 && noFerryTimeline === 0 ? 'OK timeline updated' : `FAIL (depart=${departs}, ferrystep=${noFerryTimeline})`);
 await p.screenshot({ path: SHOT + '/6-no-ferry-selected.png' });
 
 // Switch back
 await openTrip(p, '1 ferge ·');
-console.log('switch back to ferry:', (await p.locator('text=Ferge · Lavik – Oppedal').count()) === 1 ? 'OK' : 'FAIL');
+console.log('switch back to ferry:', (await p.locator('[data-ferryleg="Lavik – Oppedal"]').count()) === 1 ? 'OK' : 'FAIL');
 
 // Timetable shows the from–to name
-await p.locator('text=Rutetider').click();
+await p.locator('text=Rutetider').first().click();
 await p.waitForSelector('text=Kryssing', { timeout: 5000 });
 const ttHasName = await p.locator('text=DIN FERGE').count();
 console.log('timetable:', ttHasName >= 1 ? 'OK boarded ferry highlighted' : 'FAIL');

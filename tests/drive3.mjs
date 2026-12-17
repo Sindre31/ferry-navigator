@@ -30,9 +30,9 @@ await p.locator('text=Bergen, Vestland').first().click();
 await inputs.nth(1).fill('Ålesund');
 await p.locator('text=Ålesund, Møre og Romsdal').first().click();
 await search(p);
-await p.waitForFunction(() => [...document.querySelectorAll('div')].some(e => e.style.fontSize === '46px'), null, { timeout: 10000 });
+await p.waitForFunction(() => !!document.querySelector('[data-leave]'), null, { timeout: 10000 });
 
-await p.locator('text=Rutetider').click();
+await p.locator('text=Rutetider').first().click();
 await p.waitForSelector('text=Kryssing', { timeout: 5000 });
 const rows = await p.locator('span:has-text("→")').count();
 const tomorrow = await p.locator('text=I MORGEN').count();

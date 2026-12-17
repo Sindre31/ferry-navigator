@@ -23,7 +23,7 @@ console.log('no time badges on the map:', timeBadges === 0 ? 'OK' : 'FAIL ' + ti
 const arrival = () => p.evaluate(() => [...document.querySelectorAll('span,div')].map(e => e.textContent).find(t => /^ankomst \d\d:\d\d/.test(t)));
 const before = await arrival();
 // pick a later ferry departure (2nd chip)
-await p.$$eval('div', els => { const c = els.filter(e => e.children.length === 0 && /^\d\d:\d\d( \+1)?$/.test(e.textContent) && e.style.cursor === 'pointer' && e.style.fontSize === '12px'); c[1].click(); });
+await p.$$eval('div', els => { const c = els.filter(e => e.hasAttribute('data-dep')); c[1].click(); });
 await p.waitForTimeout(500);
 const after = await arrival();
 console.log('arrival before:', before, '| after:', after);

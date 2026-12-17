@@ -1,5 +1,6 @@
-// No price in the app: the results footer holds only "Del" and "Rutetider",
-// with no fare and no vehicle picker.
+// No price in the app: the trip's footer holds only "Del" and "Start
+// navigasjon", each ferry leg links to its "Rutetider"; no fare, no vehicle picker.
+
 import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
 import { mkdirSync } from 'node:fs';
 import { search } from './ui.mjs';
@@ -21,14 +22,15 @@ await p.locator('text=Bergen, Vestland').first().click();
 await inputs.nth(1).fill('Ålesund');
 await p.locator('text=Ålesund, Møre og Romsdal').first().click();
 await search(p);
-await p.waitForFunction(() => [...document.querySelectorAll('div')].some(e => e.style.fontSize === '46px'), null, { timeout: 15000 });
+await p.waitForFunction(() => !!document.querySelector('[data-leave]'), null, { timeout: 15000 });
 
 const price = await p.evaluate(() => /\d\s*kr\b|Fergetakst/.test(document.body.innerText));
 console.log('no price on the trip:', !price ? 'OK' : 'FAIL');
 const picker = await p.locator('text=⚡ El-bil').count() + await p.locator('text=🚐 Over 6 m').count();
 console.log('no vehicle picker:', picker === 0 ? 'OK' : 'FAIL ' + picker);
-const buttons = await p.locator('div:text-is("Del")').count() + await p.locator('div:text-is("Rutetider")').count();
-console.log('footer: Del + Rutetider:', buttons === 2 ? 'OK' : 'FAIL ' + buttons);
+const buttons = await p.locator('div:text-is("Del")').count() + await p.locator('[data-start]').count();
+const tt = await p.locator('[data-tt]').count(), legs = await p.locator('[data-deps]').count();
+console.log('footer: Del + Start:', buttons === 2 ? 'OK' : 'FAIL ' + buttons, '| Rutetider on each ferry leg:', tt >= legs ? 'OK ' + tt : 'FAIL ' + tt);
 await p.screenshot({ path: SHOT + '/16-footer.png' });
 
 await ctx.close(); await browser.close();
