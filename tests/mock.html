@@ -3,8 +3,12 @@
   // Minimal Leaflet stub (CDN blocked in test env) — exercises MapView code paths
   const layer={addTo(){return this;},on(){return this;},getBounds(){return {};},setLatLng(){return this;}};
   window.L={
-    map:()=>({remove(){},fitBounds(){},setView(){},getZoom(){return 12;}}),
-    tileLayer:()=>Object.create(layer),
+    map:()=>{const m={_h:{},remove(){(m._h.unload||[]).forEach(f=>f());},fitBounds(){},setView(){},getZoom(){return 12;},
+      on(ev,f){(m._h[ev]=m._h[ev]||[]).push(f);return m;},
+      removeLayer(l){l._on=false;(window.__tiles||[]).forEach(t=>{if(t.layer===l)t.on=false;});return m;},
+      attributionControl:{setPrefix(){}}};return m;},
+    // records every tile layer so tests can see which map is showing
+    tileLayer:(url,o)=>{const l=Object.create(layer);(window.__tiles=window.__tiles||[]).push({url,opts:o||{},layer:l,on:true});return l;},
     polyline:()=>Object.create(layer),
     marker:()=>Object.create(layer),
     divIcon:o=>{(window.__badges=window.__badges||[]).push(String(o.html||''));return o;},
@@ -102,6 +106,13 @@
     }
     // TomTom proxy: off unless a test turns it on (window.__tomtom = handler
     // returning {status, body}); off answers like a deployment without a key
+    // client config: no map key unless a test sets window.__mapcfg
+    if(url.startsWith('/api/config')){
+      const c=window.__mapcfg;
+      return Promise.resolve(c===undefined
+        ?new Response('not found',{status:404})
+        :new Response(JSON.stringify(c),{status:200,headers:{'Content-Type':'application/json'}}));
+    }
     if(url.startsWith('/api/route')){
       (window.__ttCalls=window.__ttCalls||[]).push(url);
       const out=window.__tomtom?window.__tomtom(url):{status:503,body:{code:'NoKey'}};

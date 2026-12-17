@@ -1062,6 +1062,43 @@ function rescheduleResult(R,anchor,margin,S,mode){
   return{...R,leaveBy,arrive:tc,total:tc-leaveBy,boarded,kaiArr,steps};
 }
 
+// ── Base map ───────────────────────────────────────────────────────────────
+// TomTom (light/dark) with the live traffic-flow layer on top when the
+// deployment hands out a map key (/api/config ← TOMTOM_MAP_KEY); CARTO
+// otherwise. The key is remembered, so the next visit draws TomTom at once;
+// a fresh config can still swap the layers on a map that is already showing.
+const MAP_CFG_KEY='fn_mapcfg';
+function cachedMapKey(){try{return JSON.parse(localStorage.getItem(MAP_CFG_KEY)||'{}').tomtomMapKey||null;}catch(e){return null;}}
+const mapConfig=fetch('/api/config').then(r=>r.ok?r.json():null).catch(()=>null).then(c=>{
+  // only a real answer changes what is remembered; offline keeps the last one
+  if(c&&typeof c==='object'){try{localStorage.setItem(MAP_CFG_KEY,JSON.stringify({tomtomMapKey:c.tomtomMapKey||null}));}catch(e){}}
+  return c?{tomtomMapKey:c.tomtomMapKey||null}:{tomtomMapKey:cachedMapKey()};
+});
+function baseLayers(key,dk){
+  if(!key)return[L.tileLayer('https://{s}.basemaps.cartocdn.com/'+(dk?'dark_all':'light_all')+'/{z}/{x}/{y}{r}.png',
+    {subdomains:'abcd',maxZoom:19,attribution:'© OpenStreetMap © CARTO'})];
+  const k=encodeURIComponent(key);
+  // 512 px tiles a zoom level up: same detail, a quarter of the tile requests
+  const o={tileSize:512,zoomOffset:-1,maxZoom:20};
+  return[
+    L.tileLayer('https://api.tomtom.com/map/1/tile/basic/'+(dk?'night':'main')+'/{z}/{x}/{y}.png?tileSize=512&key='+k,
+      {...o,attribution:'© TomTom'}),
+    L.tileLayer('https://api.tomtom.com/traffic/map/4/tile/flow/'+(dk?'relative0-dark':'relative0')+'/{z}/{x}/{y}.png?tileSize=512&key='+k,
+      {...o,opacity:.9,zIndex:2})
+  ];
+}
+function addBaseMap(map,dk){
+  let key=cachedMapKey(),layers=baseLayers(key,dk),gone=false;
+  layers.forEach(l=>l.addTo(map));
+  if(map.on)map.on('unload',()=>{gone=true;});
+  mapConfig.then(c=>{
+    if(gone||!c||c.tomtomMapKey===key)return;
+    layers.forEach(l=>{try{map.removeLayer(l);}catch(e){}});
+    key=c.tomtomMapKey;layers=baseLayers(key,dk);
+    layers.forEach(l=>l.addTo(map));
+  });
+}
+
 // ── MapView ────────────────────────────────────────────────────────────────
 function MapView({results,selIdx,selTotal,from,to,theme,controls,onSelect}){
   const cRef=useRef(null),mRef=useRef(null);
@@ -1070,8 +1107,9 @@ function MapView({results,selIdx,selTotal,from,to,theme,controls,onSelect}){
     if(mRef.current){mRef.current.remove();mRef.current=null;}
     const dk=theme!=='light';
     const mAcc=dk?'#2BD9D0':'#0A9C93',mFer=dk?'#37C2F0':'#0E86C4',mGrey=dk?'#4a5763':'#9FB0C0';
-    const map=L.map(cRef.current,{zoomControl:!!controls,attributionControl:false});
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/'+(dk?'dark_all':'light_all')+'/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19}).addTo(map);
+    const map=L.map(cRef.current,{zoomControl:!!controls,attributionControl:true});
+    if(map.attributionControl)map.attributionControl.setPrefix(false);
+    addBaseMap(map,dk);
     const bounds=L.latLngBounds();
     // Unselected alternatives first: dim grey, tap to switch
     results.forEach((R,i)=>{
@@ -1622,8 +1660,9 @@ function NavScreen({R,now,margin,lang,T,on}){
     if(!cRef.current||!window.L)return;
     const dk=document.documentElement.dataset.theme!=='light';
     const mAcc=dk?'#2BD9D0':'#0A9C93',mFer=dk?'#37C2F0':'#0E86C4';
-    const map=L.map(cRef.current,{zoomControl:false,attributionControl:false});
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/'+(dk?'dark_all':'light_all')+'/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19}).addTo(map);
+    const map=L.map(cRef.current,{zoomControl:false,attributionControl:true});
+    if(map.attributionControl)map.attributionControl.setPrefix(false);
+    addBaseMap(map,dk);
     const bounds=L.latLngBounds();
     for(const st of R.osrmSteps||[]){
       if(!st.geometry?.coordinates?.length)continue;
