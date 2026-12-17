@@ -35,6 +35,7 @@ const kinds = list => list.map(x => host(x.url || x)).sort().join('+');
 // 1. no map key on the deployment → Kartverket, as before
 let t = await load(undefined, 'light');
 console.log('no key → Kartverket:', kinds(t.on) === 'kartverket' ? 'OK' : 'FAIL ' + kinds(t.on));
+console.log('colour map (topo, not grey):', t.on.some(x => x.url.includes('/topo/default/')) ? 'OK' : 'FAIL ' + JSON.stringify(t.on));
 
 // 2. key handed out → TomTom light + traffic flow, Kartverket taken down
 t = await load({ tomtomMapKey: 'map-key' }, 'light');
