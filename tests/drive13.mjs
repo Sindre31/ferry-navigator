@@ -17,9 +17,10 @@ await inputs.nth(1).fill('Ålesund');
 await p.locator('text=Ålesund, Møre og Romsdal').first().click();
 await search(p);
 
-// the map carries no time badges any more — the sheet holds the times
-const timeBadges = await p.evaluate(() => (window.__badges || []).filter(h => h.includes('border-radius:20px')).length);
-console.log('no time badges on the map:', timeBadges === 0 ? 'OK' : 'FAIL ' + timeBadges);
+// the map shows each route's travel time (see drive26), not the clock
+// times of the selected trip's stops — the sheet holds those
+const clockBadges = await p.evaluate(() => (window.__badges || []).filter(h => h.includes('border-radius:20px')).length);
+console.log('no clock-time badges on the map:', clockBadges === 0 ? 'OK' : 'FAIL ' + clockBadges);
 const arrival = () => p.evaluate(() => [...document.querySelectorAll('span,div')].map(e => e.textContent).find(t => /^ankomst \d\d:\d\d/.test(t)));
 const before = await arrival();
 // pick a later ferry departure (2nd chip)

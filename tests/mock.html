@@ -10,7 +10,8 @@
     // records every tile layer so tests can see which map is showing
     tileLayer:(url,o)=>{const l=Object.create(layer);(window.__tiles=window.__tiles||[]).push({url,opts:o||{},layer:l,on:true});return l;},
     polyline:()=>Object.create(layer),
-    marker:()=>Object.create(layer),
+    // records markers (with their icon) so tests can tap a map label
+    marker:(ll,o)=>{const m=Object.create(layer);m.icon=o&&o.icon;(window.__markers=window.__markers||[]).push(m);return m;},
     divIcon:o=>{(window.__badges=window.__badges||[]).push(String(o.html||''));return o;},
     latLngBounds:()=>({extend(){},isValid:()=>true}),
   };

@@ -35,7 +35,7 @@ Testene forventer `index.html` med:
 | drive10 | Kaiankomst, favoritter fra/til, standardmodus |
 | drive11 | Google-pipeline med kystrute |
 | drive12 | Sortering + rød forsinket ankomst |
-| drive13 | Ingen tidsbobler på kartet; ankomst oppdateres ved fergebytte |
+| drive13 | Ingen klokkeslett-bobler på kartet; ankomst oppdateres ved fergebytte |
 | drive14 | Navigasjonsmodus (GPS-simulering) |
 | drive15 | Ferge 1 flytter avreise; ferge 2 varsler |
 | drive16 | Avreise kl. er presis, ingen fanelinje, iPad stående/liggende/mini + mobil liggende |
@@ -48,11 +48,12 @@ Testene forventer `index.html` med:
 | drive23 | TomTom-ruting: brukes først, får avreise-/ankomsttid, reserve uten nøkkel og ved feil |
 | drive24 | TomTom-kart + trafikklag: nøkkel fra /api/config, huskes, alltid lys stil, Kartverket i farger uten nøkkel, OSM hvis Kartverket feiler |
 | drive25 | Kartet først: ruta i fullskjerm med kort ark, «Se detaljer», sveip opp, arket huskes over rutetabellen |
+| drive26 | Alternative ruter på kartet med reisetid: én etikett per rute, valgt er mørk, trykk bytter reise |
 | apilog | `api/log.js` uten nettleser: gyldige og ugyldige kall, avkorting, død webhook |
 | apiroute | `api/route.js` uten nettleser: validering, nøkkel på serveren, TomTom → OSRM-format, feilkoder |
 
 Screenshots havner i `$SHOT_DIR` (standard `/tmp/ferrynav-shots`).
 
-Alle 25 nettlesertestene skal være grønne. `drive3`, `drive4` og `drive7` planlegger «nå», og mocken har ingen ferger etter kl. 22 — kjørt sent på kvelden feiler de (også før denne endringen). `node tests/apilog.mjs` og `node tests/apiroute.mjs` kjører uten server. `mock.html` genererer rutetider for i dag og i
+Alle 26 nettlesertestene skal være grønne. `drive3`, `drive4` og `drive7` planlegger «nå», og mocken har ingen ferger etter kl. 22 — kjørt sent på kvelden feiler de (også før denne endringen). `node tests/apilog.mjs` og `node tests/apiroute.mjs` kjører uten server. `mock.html` genererer rutetider for i dag og i
 morgen i Oslo-tid, slik at appen bruker «live» data (ikke demo-rutene) og
 innstilte avganger havner innenfor rutetabellens vindu uansett når testene kjøres.

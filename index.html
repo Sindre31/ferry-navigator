@@ -1086,21 +1086,63 @@ function addBaseMap(map){
   });
 }
 
+// Where to put each route's time label: the point (in the middle 60 % of
+// the route) furthest from the other routes and from labels already placed,
+// so labels sit on the stretch where the routes differ and never stack.
+function routeLabelSpots(results){
+  const N=40;
+  const samp=results.map(R=>{
+    const g=R.osrmRoute?.geometry?.coordinates||[];
+    if(g.length<2)return[];
+    const out=[];for(let i=0;i<N;i++)out.push(g[Math.round(i*(g.length-1)/(N-1))]);
+    return out;
+  });
+  const km=(p,q)=>{const dx=(p[0]-q[0])*Math.cos(p[1]*Math.PI/180)*111.32,dy=(p[1]-q[1])*111.32;return Math.sqrt(dx*dx+dy*dy);};
+  const placed=[];
+  return samp.map((s,i)=>{
+    if(!s.length)return null;
+    const lo=Math.floor(N*.2),hi=Math.ceil(N*.8),mid=(N-1)/2;
+    let best=null,bs=-Infinity;
+    for(let k=lo;k<=hi&&k<s.length;k++){
+      let d=1e4;
+      samp.forEach((o,j)=>{if(j!==i)for(const q of o)d=Math.min(d,km(s[k],q));});
+      for(const c of placed)d=Math.min(d,km(s[k],c)*0.8);
+      const score=d-Math.abs(k-mid)*0.01; // ties: nearer the middle
+      if(score>bs){bs=score;best=s[k];}
+    }
+    placed.push(best);
+    return best;
+  });
+}
+function routeLabelHtml(R,i,sel,T){
+  const sub=R.numFerries?T.ferriesN(R.numFerries):T.withoutFerry;
+  const bg=sel?'#14213D':'#fff',fg=sel?'#fff':'#14213D';
+  return `<div data-maplabel data-alt="${i}"${sel?' data-sel':''} style="position:absolute;left:0;top:0;transform:translate(-50%,calc(-100% - 8px));`+
+    `background:${bg};color:${fg};border-radius:10px;padding:5px 9px 6px;white-space:nowrap;cursor:pointer;`+
+    `box-shadow:0 2px 8px rgba(20,33,61,.28);font-family:'DM Sans',sans-serif;line-height:1.15;text-align:center;">`+
+    `<div style="font-size:13.5px;font-weight:800;">${durFmt(R.total)}</div>`+
+    `<div style="font-size:11px;font-weight:600;opacity:.78;">${sub}</div>`+
+    `<div style="position:absolute;left:50%;bottom:-5px;width:10px;height:10px;margin-left:-5px;background:${bg};transform:rotate(45deg);"></div></div>`;
+}
+
 // ── MapView ────────────────────────────────────────────────────────────────
 function MapView({results,selIdx,selTotal,from,to,controls,padBottom,onSelect}){
   const cRef=useRef(null),mRef=useRef(null);
   useEffect(()=>{
     if(!cRef.current||!window.L)return;
     if(mRef.current){mRef.current.remove();mRef.current=null;}
-    const mAcc='#0A9C93',mFer='#0E86C4',mGrey='#9FB0C0';
+    const mAcc='#0A9C93',mFer='#0E86C4',mGrey='#7F93A8';
     const map=L.map(cRef.current,{zoomControl:!!controls,attributionControl:true});
     if(map.attributionControl)map.attributionControl.setPrefix(false);
     addBaseMap(map);
     const bounds=L.latLngBounds();
-    // Unselected alternatives first: dim grey, tap to switch
+    // Unselected alternatives first: grey, tap to switch (a wide invisible
+    // line under each makes them easy to hit with a finger)
     results.forEach((R,i)=>{
       if(i===selIdx||!R.osrmRoute?.geometry)return;
-      const pl=L.polyline(R.osrmRoute.geometry.coordinates.map(c=>[c[1],c[0]]),{color:mGrey,weight:5,opacity:.75}).addTo(map);
+      const ll=R.osrmRoute.geometry.coordinates.map(c=>[c[1],c[0]]);
+      const pl=L.polyline(ll,{color:mGrey,weight:6,opacity:.8}).addTo(map);
+      L.polyline(ll,{color:'#000',weight:22,opacity:0}).addTo(map).on('click',()=>onSelect(i));
       pl.on('click',()=>onSelect(i));
       bounds.extend(pl.getBounds());
     });
@@ -1123,14 +1165,24 @@ function MapView({results,selIdx,selTotal,from,to,controls,padBottom,onSelect}){
     const viaPoint=results[selIdx]?.viaPoint;
     if(viaPoint){L.marker([viaPoint.lat,viaPoint.lon],{icon:mk('var(--amber)','var(--amber)')}).addTo(map);bounds.extend([viaPoint.lat,viaPoint.lon]);}
     if(to){L.marker([to.lat,to.lon],{icon:mk(ACC,ACC)}).addTo(map);bounds.extend([to.lat,to.lon]);}
+    // Each route's travel time on the map once there is more than one to
+    // choose between; tap an alternative's label to switch to it
+    if(results.length>1){
+      const spots=routeLabelSpots(results);
+      results.forEach((R,i)=>{
+        const at=spots[i];
+        if(!at)return;
+        const m=L.marker([at[1],at[0]],{zIndexOffset:i===selIdx?1100:1000,keyboard:false,
+          icon:L.divIcon({className:'',iconSize:[0,0],iconAnchor:[0,0],html:routeLabelHtml(R,i,i===selIdx,STR.no)})}).addTo(map);
+        if(i!==selIdx)m.on('click',()=>onSelect(i));
+      });
+    }
     // browser-mode preview before a route exists: one endpoint → zoom to it,
     // none → frame the country
     const lone=!results.length&&!!from!==!!to?(from||to):null;
     if(lone)map.setView([lone.lat,lone.lon],9);
     else if(bounds.isValid())map.fitBounds(bounds,padBottom?{paddingTopLeft:[28,72],paddingBottomRight:[28,padBottom+24]}:{padding:[28,28]});
     else map.setView([64.2,12.5],4);
-    // No time badges on the map: the trip list and the sheet already say it,
-    // and on a small screen they piled up on each other
     // live ferry vessels on the selected route's crossings
     let vessels=[],vTimer=null;
     const bbox=ferryBBox(sel?.osrmSteps);
