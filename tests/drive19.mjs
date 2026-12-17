@@ -1,4 +1,5 @@
 import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
+import { search, trips, openTrip, toSearch, when, openWhen, buffer } from './ui.mjs';
 const browser = await chromium.launch();
 const ctx = await browser.newContext({
   viewport: { width: 390, height: 780 },
@@ -12,15 +13,13 @@ await p.goto('http://127.0.0.1:8741/index.html', { waitUntil: 'domcontentloaded'
 await p.evaluate(() => localStorage.clear());
 await p.reload({ waitUntil: 'domcontentloaded' });
 await p.waitForSelector('input[type=text]');
-await p.locator('div:text-is("Ankomst")').click();
-await p.locator('input[type=time]').fill('17:30');
+await when(p, 'Ankomst', { time: '17:30' });
 const inputs = p.locator('input[type=text]');
 await inputs.nth(0).fill('Bergen');
 await p.locator('text=Bergen, Vestland').first().click();
 await inputs.nth(1).fill('Ålesund');
 await p.locator('text=Ålesund, Møre og Romsdal').first().click();
-await p.locator('text=Finn rute').click();
-await p.waitForFunction(() => [...document.querySelectorAll('div')].some(e => e.style.fontSize === '46px'), null, { timeout: 15000 });
+await search(p);
 
 // 1. live vessel marker on results map (mock returns one WATER vehicle)
 await p.waitForTimeout(600);
@@ -29,11 +28,11 @@ console.log('live vessel on results map:', vessel ? 'OK drawn' : 'FAIL');
 
 // 2. offline persistence: reload → plan restored without replanning
 await p.reload({ waitUntil: 'domcontentloaded' });
-await p.waitForSelector('text=Finn rute', { timeout: 10000 });
-const ruteTab = await p.locator('div:text-is("Rute")').count();
-console.log('plan restored after reload:', ruteTab >= 1 ? 'OK Rute tab present' : 'FAIL');
-await p.locator('div:text-is("Rute")').click();
-await p.waitForFunction(() => [...document.querySelectorAll('div')].some(e => e.style.fontSize === '46px'), null, { timeout: 5000 });
+await p.waitForSelector('[data-plan]', { timeout: 10000 });
+const restored = await p.locator('[data-trip]').count();
+const state = await p.locator('[data-trips]').getAttribute('data-state');
+console.log('plan restored after reload:', restored >= 1 && state === 'ok' ? 'OK trips listed without a new search' : 'FAIL ' + restored + ' ' + state);
+await openTrip(p, 0);
 console.log('restored results screen: OK');
 
 // 3. reroute in navigation: go far off route twice

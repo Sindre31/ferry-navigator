@@ -1,5 +1,6 @@
 import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
 import { mkdirSync } from 'node:fs';
+import { search, trips, openTrip, toSearch, when, openWhen, buffer } from './ui.mjs';
 
 const BASE = 'http://127.0.0.1:8741/index.html';
 const SHOT = process.env.SHOT_DIR || '/tmp/ferrynav-shots';
@@ -28,8 +29,7 @@ await p.locator('text=+ Legg til via-punkt').click();
 await p.locator('input[type=text]').nth(1).fill('Førde'); // via input is now index 1 (between from and to)
 await p.locator('text=Førde, Sunnfjord').first().click();
 await p.screenshot({ path: SHOT + '/9-plan-via.png' });
-await p.locator('text=Finn rute').click();
-await p.waitForFunction(() => [...document.querySelectorAll('div')].some(e => e.style.fontSize === '46px'), null, { timeout: 10000 });
+await search(p);
 console.log('via route planned: OK');
 
 // 3. Real fare estimate (5 km crossing → 60+5*20=160)
@@ -60,8 +60,9 @@ await p.screenshot({ path: SHOT + '/11-timetable-cancelled.png' });
 // 7. Recents: back to plan, row should exist (from/to only); toggle favorite
 await p.locator('div:text-is("‹")').first().click(); // timetable → results
 await p.waitForFunction(() => [...document.querySelectorAll('div')].some(e => e.style.fontSize === '46px'), null, { timeout: 5000 });
-await p.locator('div:text-is("Plan")').click(); // tab bar → plan
-await p.waitForSelector('text=Finn rute', { timeout: 5000 });
+await toSearch(p); // back to the search screen
+// the trip list shows while from/to are filled; clear "to" to see recents
+await p.locator('input[type=text]').nth(2).fill('');
 const recentRow = await p.locator('text=Testveien 1 → Ålesund').count();
 const recentVia = await p.locator('text=via Førde').count();
 console.log('recents row:', recentRow >= 1 && recentVia === 0 ? 'OK from/to only' : `FAIL (row=${recentRow}, via=${recentVia})`);
@@ -72,17 +73,17 @@ await p.screenshot({ path: SHOT + '/12-recents.png' });
 
 // 8. Persist across reload + tap recent = auto plan
 await p.reload({ waitUntil: 'domcontentloaded' });
-await p.waitForSelector('text=Finn rute', { timeout: 10000 });
+await p.waitForSelector('[data-plan]', { timeout: 10000 });
+await p.locator('input[type=text]').nth(1).fill('');
 const persisted = await p.locator('div:text-is("★")').count();
 console.log('recents persist reload:', persisted >= 1 ? 'OK still favorite' : 'FAIL');
-// tapping a recent only fills the fields — planning stays an explicit action
+// tapping a recent fills the fields and the trips follow, as for any from/to
 await p.locator('text=Testveien 1 → Ålesund').first().click();
 await p.waitForTimeout(300);
 const filled = await p.$$eval('input[type=text]', els => els.slice(0, 2).map(e => e.value));
 console.log('tap recent fills fields:', filled[0].startsWith('Testveien 1') && filled[1].startsWith('Ålesund') ? 'OK ' + filled.join(' → ') : 'FAIL ' + filled.join(' / '));
-await p.locator('text=Finn rute').click();
-await p.waitForFunction(() => [...document.querySelectorAll('div')].some(e => e.style.fontSize === '46px'), null, { timeout: 10000 });
-console.log('recent → Finn rute → results: OK');
+await search(p);
+console.log('recent → trips → trip: OK');
 
 await ctx.close(); await browser.close();
 console.log(errors.length ? 'PAGE ERRORS:\n' + errors.join('\n') : 'no page errors');

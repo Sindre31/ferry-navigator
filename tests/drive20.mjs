@@ -1,4 +1,5 @@
 import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
+import { search, trips, openTrip, toSearch, when, openWhen, buffer } from './ui.mjs';
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 390, height: 780 } });
 const p = await ctx.newPage();
@@ -24,13 +25,14 @@ const nowMin = await p.evaluate(() => {
 });
 
 async function plan(){
-  await p.locator('text=Finn rute').click();
+  await search(p);
   await p.waitForFunction(() => [...document.querySelectorAll('div')].some(e => e.style.fontSize === '46px'), null, { timeout: 15000 });
   await p.waitForTimeout(200);
 }
-async function backToPlan(){ await p.locator('div:text-is("Plan")').click(); await p.waitForSelector('text=Finn rute'); }
+const backToPlan = () => toSearch(p);
 
 // 0. light theme is the default, "Nå" is the default mode
+await openWhen(p);
 const theme = await p.evaluate(() => document.documentElement.dataset.theme);
 console.log('default theme:', theme === 'light' ? 'OK light' : 'FAIL ' + theme);
 const nowSel = await p.locator('div:text-is("Nå")').first().evaluate(el => el.style.background);
@@ -56,9 +58,7 @@ const setDay = () => p.locator('input[type=date]').fill(TOMORROW);
 
 // 2. Avreise kl. → leaves exactly at the chosen time, even with a ferry later
 await backToPlan();
-await p.locator('div:text-is("Kl.")').click();
-await setDay();
-await p.locator('input[type=time]').fill('11:07');
+await when(p, 'Kl.', { date: TOMORROW, time: '11:07' });
 await plan();
 const atDep = await big(), atArr = await arrival();
 console.log('mode Kl. departs exactly:', atDep === '11:07' ? 'OK 11:07' : 'FAIL ' + atDep);
@@ -66,9 +66,7 @@ const atTotal = toMin(atArr) - toMin(atDep);
 
 // 3. Innen → the best departure between the start of the day and the deadline
 await backToPlan();
-await p.locator('div:text-is("Innen")').click();
-await setDay();
-await p.locator('input[type=time]').fill('14:00');
+await when(p, 'Innen', { date: TOMORROW, time: '14:00' });
 await plan();
 const byDep = await big(), byArr = await arrival();
 console.log('mode Innen inside window:', toMin(byDep) <= 14 * 60 ? 'OK ' + byDep + ' → ' + byArr : 'FAIL ' + byDep);
@@ -78,9 +76,7 @@ console.log('mode Innen wastes less time than a fixed departure:',
 
 // 4. Ankomst → arrive by the chosen time
 await backToPlan();
-await p.locator('div:text-is("Ankomst")').click();
-await setDay();
-await p.locator('input[type=time]').fill('19:00');
+await when(p, 'Ankomst', { date: TOMORROW, time: '19:00' });
 await plan();
 const arrDep = await big(), arrArr = await arrival();
 console.log('mode Ankomst arrives in time:', toMin(arrArr) <= 19 * 60 ? 'OK ' + arrDep + ' → ' + arrArr : 'FAIL ' + arrArr);

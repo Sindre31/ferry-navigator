@@ -6,6 +6,7 @@ Norsk fergeplanlegger for bilturer. Skriv inn hvor du skal — appen finner rute
 
 ## Funksjoner
 
+- **Enkel som en reiseplanlegger** — skriv inn Fra og Til, så kommer reiseforslagene rett under, uten noen søkeknapp. Hvert forslag viser avreise – ankomst, reisetid og etappene som en rad: 🚗 kjøring › ⛴ fergesamband med avgangstid › 🚗 kjøring, pluss «Dra om 12 min» og eventuelle avvik. Trykk på et forslag for hele tidslinjen; tid og fergebuffer ligger bak hver sin knapp over listen, og listen oppdateres når du endrer dem. Fanene er **Reise** og **Avganger**
 - **Alle ferger i Norge** — fergekryssinger oppdages automatisk fra rutedata (OpenStreetMap), ingen hardkodet sambandsliste
 - **Sanntids rutetider** fra Entur, inkludert driftsavvik og innstilte avganger
 - **Fire tidsmodus** — velg hvordan turen skal tidsettes:

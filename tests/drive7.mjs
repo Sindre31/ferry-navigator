@@ -1,5 +1,6 @@
 import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
 import { mkdirSync } from 'node:fs';
+import { search, trips, openTrip, toSearch, when, openWhen, buffer } from './ui.mjs';
 const SHOT = process.env.SHOT_DIR || '/tmp/ferrynav-shots';
 mkdirSync(SHOT, { recursive: true });
 const browser = await chromium.launch();
@@ -18,7 +19,7 @@ const openPicker = async () => {
   await p.waitForSelector('text=⚡ El-bil', { timeout: 5000 });
 };
 const plan = async () => {
-  await p.locator('text=Finn rute').click();
+  await search(p);
   await p.waitForFunction(() => [...document.querySelectorAll('div')].some(e => e.style.fontSize === '46px'), null, { timeout: 15000 });
 };
 
@@ -66,8 +67,7 @@ await p.waitForTimeout(300);
 const longFare = await p.locator('text=≈288 kr').count();
 console.log('over 6 m fare:', longFare >= 1 ? 'OK ≈288 kr (1.8×)' : 'FAIL');
 await p.reload({ waitUntil: 'domcontentloaded' });
-await p.waitForSelector('text=Finn rute', { timeout: 10000 });
-await p.locator('div:text-is("Rute")').click();
+await openTrip(p, 0); // the restored trips are listed again
 await p.waitForFunction(() => [...document.querySelectorAll('div')].some(e => e.style.fontSize === '46px'), null, { timeout: 10000 });
 const persistedFare = await p.locator('text=≈288 kr').count();
 console.log('vehicle persists:', persistedFare >= 1 ? 'OK still over 6 m' : 'FAIL');
