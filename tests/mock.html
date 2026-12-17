@@ -100,6 +100,13 @@
           cancellation:d.expectedDepartureTime===CANCELLED}))
       }}});
     }
+    // TomTom proxy: off unless a test turns it on (window.__tomtom = handler
+    // returning {status, body}); off answers like a deployment without a key
+    if(url.startsWith('/api/route')){
+      (window.__ttCalls=window.__ttCalls||[]).push(url);
+      const out=window.__tomtom?window.__tomtom(url):{status:503,body:{code:'NoKey'}};
+      return Promise.resolve(new Response(JSON.stringify(out.body),{status:out.status,headers:{'Content-Type':'application/json'}}));
+    }
     if(url.includes('router.project-osrm.org')){
       const ferryRoute={duration:14400,distance:230000,
         geometry:{coordinates:[[5.32,60.39],[5.53,61.11],[5.60,61.15],[6.15,62.47]]},

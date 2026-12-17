@@ -1,4 +1,4 @@
-const CACHE = 'ferrynav-v3';
+const CACHE = 'ferrynav-v4';
 const SHELL = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -16,6 +16,8 @@ self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   // Only handle same-origin requests; APIs (Entur, OSRM) and CDNs go straight to network
   if (url.origin !== location.origin) return;
+  // Our own functions (/api/route, /api/log) are live data — never cache them
+  if (url.pathname.startsWith('/api/')) return;
   // Network-first so deploys show up immediately; cache is the offline fallback
   e.respondWith(
     fetch(e.request)

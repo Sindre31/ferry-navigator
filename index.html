@@ -626,8 +626,100 @@ async function googleFind(points){
   return routes.slice(0,6);
 }
 
-// Route source orchestrator: Google when a key is configured, OSRM otherwise
-async function findRoutes(points){
+// ── TomTom routing via /api/route (key stays on the server) ──────────────
+// Traffic-aware: drive times follow TomTom's traffic model for the time the
+// trip actually starts — historic patterns ahead of time, live for "now".
+// The function answers in OSRM's shape. When it is not set up (no
+// TOMTOM_KEY on the deployment, or no /api at all when served statically),
+// the session falls back to Google/OSRM without asking again.
+const TOMTOM_URL='/api/route';
+let tomtomFault=null;
+function noteTomTomFault(reason){
+  if(tomtomFault)return;
+  tomtomFault=reason;
+  console.warn('[Ferry Navigator] TomTom-ruting er av ('+reason+'), bruker Google/OSRM.'+
+    (reason==='nokey'?' Sett miljøvariabelen TOMTOM_KEY i Vercel-prosjektet.':''));
+}
+// The trip's start in Oslo wall-clock time, as TomTom wants it (no offset:
+// TomTom reads it in the origin's time zone). Past or "now" → now.
+function tomtomTime({date,timeMin,mode}={}){
+  if(!date||timeMin==null||mode==='now'||mode==='by')return{departAt:'now'};
+  const today=todayOslo();
+  const mins=((timeMin%1440)+1440)%1440;
+  const stamp=date+'T'+pad(Math.floor(mins/60))+':'+pad(mins%60);
+  if(mode==='arrive'){
+    if(date<today||(date===today&&timeMin<=nowMinutes()+5))return{departAt:'now'};
+    return{arriveAt:stamp};
+  }
+  if(date<today||(date===today&&timeMin<=nowMinutes()))return{departAt:'now'};
+  return{departAt:stamp};
+}
+// null = TomTom could not answer (fall back); [] = it answered "no route"
+async function fetchTomTom(points,{alt,avoid,time}={}){
+  if(tomtomFault)return null;
+  const p=new URLSearchParams({locs:points.map(q=>(+q.lat).toFixed(6)+','+(+q.lon).toFixed(6)).join(':')});
+  if(alt)p.set('alt',String(alt));
+  if(avoid)p.set('avoid',avoid);
+  for(const[k,v]of Object.entries(time||{departAt:'now'}))p.set(k,v);
+  let r,d;
+  // not fetchRetry: a 503 here means "not set up", not "try again"
+  for(let i=0;i<2;i++){
+    try{
+      r=await fetch(TOMTOM_URL+'?'+p.toString());
+      d=await r.json().catch(()=>null);
+      if(r.status!==502)break;
+    }catch(e){if(i)return logError('ruting (TomTom)',e),null;}
+    await new Promise(res=>setTimeout(res,500));
+  }
+  if(!r)return null;
+  if(r.status===503||r.status===404||r.status===405){noteTomTomFault('nokey');return null;}
+  if(r.status===429){noteTomTomFault('quota');return null;}
+  if(!r.ok||!d){logError('ruting (TomTom)',new Error('HTTP '+r.status));return null;}
+  if(d.code==='NoRoute')return [];
+  for(const rt of(d.routes||[])){
+    rt.geometry=asGeoJson(rt.geometry);
+    for(const leg of rt.legs||[])for(const st of leg.steps||[])st.geometry=asGeoJson(st.geometry);
+  }
+  return d.routes||[];
+}
+
+// Same search pattern as OSRM: alternatives, explicit ferry-free probe,
+// toll/motorway probes when the spread is thin, then quay detours.
+// Returns null when TomTom is unavailable, so the caller falls back.
+async function tomtomFind(points,time){
+  const hasVia=points.length>2;
+  const [main,noFerry]=await Promise.all([
+    fetchTomTom(points,{alt:hasVia?0:3,time}),
+    fetchTomTom(points,{avoid:'ferries',time})
+  ]);
+  if(main===null)return null;
+  const [noToll,noMotorway]=main.length>=3?[[],[]]:await Promise.all([
+    fetchTomTom(points,{avoid:'tollRoads',time}),
+    fetchTomTom(points,{avoid:'motorways',time})
+  ]);
+  let routes=main.slice();
+  if(!routes.length){
+    for(const p of[noFerry,noToll,noMotorway])if(p&&p.length){routes=[p[0]];break;}
+  }
+  if(!routes.length)throw new Error('NOROUTE');
+  const best=routes[0].duration;
+  const consider=[...(noFerry||[]).filter(r=>!r.legs.some(l=>l.steps.some(st=>st.mode==='ferry'))),...(noToll||[]),...(noMotorway||[])];
+  for(const extra of consider){
+    if(extra.duration>best*ALT_MAX)continue;
+    if(routes.some(r=>sameCorridor(r,extra)))continue;
+    routes.push(extra);
+  }
+  await addQuayDetours(points,routes,pts=>fetchTomTom(pts,{time}).then(r=>r||[]));
+  return routes.slice(0,6);
+}
+
+// Route source orchestrator: TomTom (traffic) when the deployment has a key,
+// then Google when a key is configured, OSRM otherwise
+async function findRoutes(points,when){
+  if(!tomtomFault){
+    const tt=await tomtomFind(points,tomtomTime(when));
+    if(tt)return tt;
+  }
   if(GOOGLE_KEY&&await loadGoogle()){
     try{return await googleFind(points);}
     // "no route" is only trustworthy from a working key — a refused one
@@ -863,7 +955,7 @@ async function planOneRoute(osrmRoute,{from,to,via,date,timeMin,mode,margin,lang
 // Plan every OSRM alternative (ferry route vs. driving around etc.)
 async function planAlternatives(opts){
   const points=[opts.from,...(opts.via?[opts.via]:[]),opts.to];
-  const routes=await findRoutes(points);
+  const routes=await findRoutes(points,opts);
   const settled=await Promise.allSettled(routes.map(rt=>planOneRoute(rt,opts)));
   const out=settled.filter(s=>s.status==='fulfilled').map(s=>s.value);
   if(!out.length)throw new Error('NOROUTE');
