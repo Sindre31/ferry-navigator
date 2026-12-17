@@ -17,20 +17,18 @@ p.on('pageerror', e => errors.push('pageerror: ' + e.message));
 await p.goto(BASE, { waitUntil: 'domcontentloaded' });
 await p.waitForSelector('input[type=text]', { timeout: 10000 });
 
-// 1. My location
-await p.locator('[title="Bruk min posisjon"]').click();
-await p.waitForFunction(() => document.querySelector('input[type=text]').value === 'Testveien 1, Bergen', null, { timeout: 8000 });
-console.log('my location: OK "Testveien 1, Bergen"');
-
-// 2. Via point
+// 1. Fra is "Min posisjon": pick only a destination and the trip starts where you are
+const ph = await p.locator('input[type=text]').first().getAttribute('placeholder');
+console.log('Fra defaults to my position:', ph === 'Min posisjon' ? 'OK' : 'FAIL ' + ph);
 await p.locator('input[type=text]').nth(1).fill('Ålesund');
 await p.locator('text=Ålesund, Møre og Romsdal').first().click();
-await p.locator('text=+ Legg til via-punkt').click();
-await p.locator('input[type=text]').nth(1).fill('Førde'); // via input is now index 1 (between from and to)
-await p.locator('text=Førde, Sunnfjord').first().click();
-await p.screenshot({ path: SHOT + '/9-plan-via.png' });
+await p.waitForFunction(() => document.querySelector('input[type=text]').value === 'Testveien 1, Bergen', null, { timeout: 8000 });
+console.log('my location filled in by itself: OK "Testveien 1, Bergen"');
 await search(p);
-console.log('via route planned: OK');
+console.log('trip from my position planned: OK');
+
+// 2. no via button on the search screen (a shared link can still carry one, see the end)
+console.log('no via button:', (await p.locator('text=+ Legg til via-punkt').count()) === 0 ? 'OK' : 'FAIL');
 
 // 3. no price shown (left out to keep the screen simple)
 const fare = await p.locator('text=/\\d+ kr/').count() + await p.locator('text=Fergetakst · estimat').count();
@@ -41,11 +39,11 @@ const alert = await p.locator('text=Redusert kapasitet').count();
 console.log('disruption alert:', alert >= 1 ? 'OK shown' : 'FAIL');
 await p.screenshot({ path: SHOT + '/10-results-alert.png' });
 
-// 5. Share URL includes via
+// 5. Share URL carries the trip
 await p.locator('text=Del').click();
 await p.waitForSelector('text=✓ Kopiert', { timeout: 5000 });
 const clip = await p.evaluate(() => navigator.clipboard.readText());
-console.log('share url via:', clip.includes('via=') && clip.includes('via_p=') ? 'OK' : 'FAIL', '|', decodeURIComponent(clip.split('?')[1].slice(0, 80)) + '…');
+console.log('share url:', clip.includes('fra_p=') && clip.includes('til_p=') && !clip.includes('via=') ? 'OK' : 'FAIL', '|', decodeURIComponent(clip.split('?')[1].slice(0, 80)) + '…');
 
 // 6. Timetable: cancelled + alert box
 await p.locator('text=Rutetider').click();
@@ -60,7 +58,7 @@ await p.locator('div:text-is("‹")').first().click(); // timetable → results
 await p.waitForFunction(() => [...document.querySelectorAll('div')].some(e => e.style.fontSize === '46px'), null, { timeout: 5000 });
 await toSearch(p); // back to the search screen
 // the trip list shows while from/to are filled; clear "to" to see recents
-await p.locator('input[type=text]').nth(2).fill('');
+await p.locator('input[type=text]').nth(1).fill('');
 const recentRow = await p.locator('text=Testveien 1 → Ålesund').count();
 const recentVia = await p.locator('text=via Førde').count();
 console.log('recents row:', recentRow >= 1 && recentVia === 0 ? 'OK from/to only' : `FAIL (row=${recentRow}, via=${recentVia})`);
@@ -82,6 +80,15 @@ const filled = await p.$$eval('input[type=text]', els => els.slice(0, 2).map(e =
 console.log('tap recent fills fields:', filled[0].startsWith('Testveien 1') && filled[1].startsWith('Ålesund') ? 'OK ' + filled.join(' → ') : 'FAIL ' + filled.join(' / '));
 await search(p);
 console.log('recent → trips → trip: OK');
+
+// 9. a shared link with a via point still plans through it and shares it on
+await p.goto(BASE + '?' + new URLSearchParams({ fra: 'Bergen, Vestland', fra_p: '60.39,5.32', via: 'Førde, Sunnfjord', via_p: '61.45,5.85', til: 'Ålesund, Møre og Romsdal', til_p: '62.47,6.15' }), { waitUntil: 'domcontentloaded' });
+await p.waitForSelector('[data-back]', { timeout: 15000 });
+await p.screenshot({ path: SHOT + '/9-plan-via.png' });
+await p.locator('text=Del').click();
+await p.waitForSelector('text=✓ Kopiert', { timeout: 5000 });
+const clip2 = await p.evaluate(() => navigator.clipboard.readText());
+console.log('via from a shared link:', clip2.includes('via=') && clip2.includes('via_p=') ? 'OK' : 'FAIL');
 
 await ctx.close(); await browser.close();
 console.log(errors.length ? 'PAGE ERRORS:\n' + errors.join('\n') : 'no page errors');

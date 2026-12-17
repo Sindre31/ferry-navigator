@@ -20,10 +20,7 @@ console.log('default depart-now:', nowSel.includes('acc') && timeFields === 0 ? 
 const inputs = p.locator('input[type=text]');
 await inputs.nth(0).fill('Bergen');
 await p.locator('text=Bergen, Vestland').first().click();
-await p.locator('text=+ Legg til via-punkt').click();
-await p.locator('input[type=text]').nth(1).fill('Førde');
-await p.locator('text=Førde, Sunnfjord').first().click();
-await p.locator('input[type=text]').nth(2).fill('Ålesund');
+await p.locator('input[type=text]').nth(1).fill('Ålesund');
 await p.locator('text=Ålesund, Møre og Romsdal').first().click();
 await when(p, 'Ankomst', { time: '17:30' });
 // open the ferry alternative (late at night the no-ferry route sorts first)
@@ -35,7 +32,7 @@ console.log('quay arrival estimate:', quay >= 1 ? 'OK "På kaia" shown' : 'FAIL'
 
 // 4. favorites are from/to only: back → recent row has no via line
 await toSearch(p);
-await p.locator('input[type=text]').nth(2).fill(''); // recents show while "to" is empty
+await p.locator('input[type=text]').nth(1).fill(''); // recents show while "to" is empty
 const row = await p.locator('text=Bergen → Ålesund').count();
 const viaLine = await p.locator('text=via Førde').count();
 console.log('recent from/to only:', row >= 1 && viaLine === 0 ? 'OK no via in recents' : `FAIL row=${row} via=${viaLine}`);

@@ -20,7 +20,7 @@ const preset15 = await p.locator('div:text-is("15")').count();
 console.log('slider removed:', slider === 0 ? 'OK' : 'FAIL', '| preset 15:', preset15 >= 1 ? 'OK' : 'FAIL');
 
 // 2. native time input (appears once a clock-based mode is picked)
-await when(p, 'Kl.');
+await when(p, 'Avreise');
 const timeInput = await p.locator('input[type=time]').count();
 await p.locator('input[type=time]').fill('17:30');
 const timeVal = await p.locator('input[type=time]').inputValue();

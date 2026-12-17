@@ -43,7 +43,7 @@ async function openPanel(p, icon) {
   const open = (await chip.textContent()).includes('▴');
   if (!open) await chip.click();
 }
-// Time mode (Nå / Innen / Kl. / Ankomst) and optional time and date
+// Time mode (Nå / Avreise / Ankomst) and optional time and date
 export async function when(p, label, { time, date } = {}) {
   await openPanel(p, '🕒');
   if (label) await p.locator(`div:text-is("${label}")`).click();
@@ -51,7 +51,8 @@ export async function when(p, label, { time, date } = {}) {
   if (time) await p.locator('input[type=time]').fill(time);
 }
 export async function openWhen(p) { await openPanel(p, '🕒'); }
+// the quay buffer sits in the same panel as the time
 export async function buffer(p, v) {
-  await openPanel(p, '⛴');
-  if (v != null) await p.locator(`[data-plan] div:text-is("${v}")`).click();
+  await openPanel(p, '🕒');
+  if (v != null) await p.locator(`[data-buffer="${v}"]`).click();
 }

@@ -14,7 +14,7 @@ await p.reload({ waitUntil: 'domcontentloaded' });
 await p.waitForSelector('input[type=text]');
 
 // depart-at 12:08 → you leave exactly at 12:08, the wait lands at the quay
-await when(p, 'Kl.', { time: '12:08' });
+await when(p, 'Avreise', { time: '12:08' });
 const inputs = p.locator('input[type=text]');
 await inputs.nth(0).fill('Bergen');
 await p.locator('text=Bergen, Vestland').first().click();

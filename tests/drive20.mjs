@@ -59,21 +59,17 @@ const setDay = () => p.locator('input[type=date]').fill(TOMORROW);
 
 // 2. Avreise kl. → leaves exactly at the chosen time, even with a ferry later
 await backToPlan();
-await when(p, 'Kl.', { date: TOMORROW, time: '11:07' });
+await when(p, 'Avreise', { date: TOMORROW, time: '11:07' });
 await plan();
 const atDep = await big(), atArr = await arrival();
-console.log('mode Kl. departs exactly:', atDep === '11:07' ? 'OK 11:07' : 'FAIL ' + atDep);
+console.log('mode Avreise departs exactly:', atDep === '11:07' ? 'OK 11:07' : 'FAIL ' + atDep);
 const atTotal = toMin(atArr) - toMin(atDep);
 
-// 3. Innen → the best departure between the start of the day and the deadline
+// 3. three modes only, like a journey planner: Nå, Avreise, Ankomst
 await backToPlan();
-await when(p, 'Innen', { date: TOMORROW, time: '14:00' });
-await plan();
-const byDep = await big(), byArr = await arrival();
-console.log('mode Innen inside window:', toMin(byDep) <= 14 * 60 ? 'OK ' + byDep + ' → ' + byArr : 'FAIL ' + byDep);
-const byTotal = toMin(byArr) - toMin(byDep);
-console.log('mode Innen wastes less time than a fixed departure:',
-  byTotal <= atTotal ? `OK ${byTotal} min vs ${atTotal} min` : `FAIL ${byTotal} min vs ${atTotal} min`);
+await openWhen(p);
+const modes = await p.evaluate(() => ['Nå', 'Innen', 'Avreise', 'Ankomst'].filter(t => [...document.querySelectorAll('[data-plan] div')].some(e => e.textContent === t && e.style.cursor === 'pointer')));
+console.log('three time modes:', modes.join(',') === 'Nå,Avreise,Ankomst' ? 'OK' : 'FAIL ' + modes.join(','));
 
 // 4. Ankomst → arrive by the chosen time
 await backToPlan();
@@ -81,7 +77,7 @@ await when(p, 'Ankomst', { date: TOMORROW, time: '19:00' });
 await plan();
 const arrDep = await big(), arrArr = await arrival();
 console.log('mode Ankomst arrives in time:', toMin(arrArr) <= 19 * 60 ? 'OK ' + arrDep + ' → ' + arrArr : 'FAIL ' + arrArr);
-console.log('mode Ankomst leaves as late as it can:', toMin(arrDep) > toMin(byDep) ? 'OK ' + arrDep : 'FAIL ' + arrDep);
+console.log('mode Ankomst leaves as late as it can:', toMin(arrDep) > toMin(atDep) ? 'OK ' + arrDep : 'FAIL ' + arrDep);
 const label = await p.evaluate(() => [...document.querySelectorAll('div')].some(e => e.textContent === 'Avreise senest'));
 console.log('arrive-by label:', label ? 'OK' : 'FAIL');
 

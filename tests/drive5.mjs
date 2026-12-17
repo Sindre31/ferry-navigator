@@ -18,7 +18,7 @@ await p.goto(BASE, { waitUntil: 'domcontentloaded' });
 await p.waitForSelector('input[type=text]', { timeout: 10000 });
 
 // 1. Depart-at mode: click "Kl." → time field + Nå shortcut appear
-await when(p, 'Kl.');
+await when(p, 'Avreise');
 const timeFields = await p.locator('input[type=time]').count();
 const nowBtn = await p.locator('div:text-is("Nå")').count();
 console.log('depart-at mode:', timeFields === 1 && nowBtn === 2 ? 'OK time field + Nå button' : 'FAIL');
@@ -49,6 +49,13 @@ await p.screenshot({ path: SHOT + '/14-pick-departure.png' });
 // 5. Next ferry screen via tab
 await p.locator('div:text-is("Avganger")').click(); // tab bar → departures
 await p.waitForSelector('text=Neste ferge', { timeout: 5000 });
+// the planned trip's ferry is one tap away
+const tripRow = p.locator('[data-tripferries] >> text=Lavik – Oppedal');
+console.log('trip ferry listed:', (await tripRow.count()) === 1 ? 'OK Lavik – Oppedal' : 'FAIL');
+await tripRow.click();
+await p.waitForSelector('text=om ', { timeout: 8000 });
+console.log('trip ferry → departures: OK');
+await p.locator('div:text-is("✕")').click();
 await p.locator('input[type=text]').fill('Lavik');
 await p.locator('text=Lavik ferjekai').first().click();
 await p.waitForSelector('text=om ', { timeout: 8000 });

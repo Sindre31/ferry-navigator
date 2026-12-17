@@ -72,9 +72,9 @@ function altLimit(bestTotal){return Math.min(bestTotal*1.25,bestTotal+45)+5;}
 const STR={
 no:{
   planTitle:'Hvor skal du?',from:'Fra',to:'Til',via:'Via',addVia:'+ Legg til via-punkt',
-  placePH:'By, adresse, stoppested…',viaPH:'Innom sted…',myLoc:'Bruk min posisjon',
+  placePH:'Sted, adresse eller fergekai',fromPH:'Min posisjon',bufferLabel:'Tid på kaia før avgang',viaPH:'Innom sted…',myLoc:'Bruk min posisjon',myLocBusy:'Finner posisjonen din…',
   date:'Dato',departAt:'Avreise kl.',arriveBy:'Ankomst kl.',nowBtn:'Nå',
-  modeNow:'Nå',modeBy:'Innen',modeAt:'Kl.',modeArr:'Ankomst',
+  modeNow:'Nå',modeBy:'Innen',modeAt:'Avreise',modeArr:'Ankomst',
   stepArr:'Ankomst',stepDep:'Avreise',stepBy:'Avreise innen',
   nowHint:'Beste rute akkurat nå',
   byHint:'Finner beste avreisetid mellom nå og valgt klokkeslett',
@@ -85,6 +85,7 @@ no:{
   find:'Finn rute',finding:'⟳ Beregner rute…',
   latestDep:'Avreise senest',plainDep:'Avreise',
   arrivalWord:'ankomst',plusDay:' (+1 dag)',
+  onYourTrip:'Fergene på reisen din',depsFrom:k=>'Avganger fra '+k,
   mapFull:'Vis kart i fullskjerm',mapClose:'Lukk kartet',
   ferriesN:n=>n+(n>1?' ferger':' ferge'),noFerryB:'Ingen ferge',withoutFerry:'Uten ferge',
   bufferChip:m=>m+' min buffer',
@@ -96,7 +97,7 @@ no:{
   trips:'Reiseforslag',searching:'Søker etter reiser…',leaveIn:m=>'Dra om '+durFmt(m),leaveNowB:'Dra nå',leavePassed:'Avreise passert',
   whenNow:'Dra nå',whenLeave:t=>'Dra kl. '+t,whenArrive:t=>'Fremme kl. '+t,whenBy:t=>'Dra innen kl. '+t,tomorrowW:'i morgen',
   bufferShort:m=>'Buffer '+m+' min',backTrips:'Reiseforslag',ferryAt:(n,t)=>n+' '+t,alertShort:'Avvik',
-  noFerryCard:'Kjør hele veien',fillHint:'Skriv inn hvor du skal, så finner vi reisen med fergene for deg.',
+  noFerryCard:'Kjør hele veien',fillHint:'Skriv inn hvor du skal. Vi starter fra der du er, og finner reisen med fergene for deg.',
   nextTitle:'Neste ferge',quayPH:'Søk fergekai…',inMin:m=>'om '+m+' min',
   depart:'Avreise',drive:'Kjør',ferryW:'Ferge',minBuffer:'min buffer',minCrossing:'min overfart',quayArr:'På kaia',
   thenDrive:'Kjør videre',arriveT:'Ankomst',done:'',
@@ -112,7 +113,7 @@ no:{
   lateWarn:m=>'⚠ Du ankommer kaia '+m+' min etter denne avgangen',
   tightWarn:m=>'⚠ Dårlig tid – bare '+m+' min margin på kaia',
   bestTimes:'Beste avreisetider',bestBadge:'BEST',bestHint:'Fergene korresponderer best på de grønne tidspunktene',
-  errPos:'Fikk ikke tilgang til posisjonen din',errPosSupport:'Posisjon støttes ikke i denne nettleseren',
+  errPos:'Fant ikke posisjonen din — skriv inn hvor du reiser fra',errPosSupport:'Posisjon støttes ikke i denne nettleseren',
   viaLabel:'via',
   gkeyKey:'Google-nøkkelen gjelder ikke for dette domenet',gkeyQuota:'Google-kvoten er brukt opp',
   gkeyLoad:'Google-kartruting kunne ikke lastes',
@@ -1225,10 +1226,11 @@ function PlanScreen({from,to,via,fromText,toText,viaText,fromSugs,toSugs,viaSugs
   const [opt,setOpt]=useState(null); // which option panel is open: 'when' | 'buffer'
   const p=v=>({bg:margin===v?ACC:'var(--bg)',fg:margin===v?'var(--onacc)':MUT});
   const sugsStyle={marginTop:6,borderRadius:10,overflow:'hidden',border:'1px solid var(--border)'};
-  const sugItem=(s,i,cb)=>h('div',{key:i,onClick:cb,style:{padding:'10px 14px',cursor:'pointer',background:i%2?'var(--suga)':'var(--sugb)',fontSize:13,color:'var(--txt)',display:'flex',gap:8,alignItems:'center'}},
-    h('span',{style:{color:MUT,fontSize:11}},'⌖'),s.name);
+  const sugItem=(s,i,cb)=>h('div',{key:i,onClick:cb,style:{padding:'13px 14px',cursor:'pointer',background:'var(--panel)',borderTop:i?'1px solid var(--border2)':'none',fontSize:15,color:'var(--txt)',display:'flex',gap:10,alignItems:'center'}},
+    h('span',{style:{color:MUT,fontSize:14}},'📍\uFE0E'),s.name);
   const day=date!==todayOslo()?' '+(date===tomorrowOslo()?T.tomorrowW:date.slice(8,10)+'.'+date.slice(5,7)+'.'):'';
-  const whenLabel=mode==='now'?T.whenNow:(mode==='arrive'?T.whenArrive:mode==='by'?T.whenBy:T.whenLeave)(fmt(timeMin))+day;
+  const whenLabel=(mode==='now'?T.whenNow:(mode==='arrive'?T.whenArrive:mode==='by'?T.whenBy:T.whenLeave)(fmt(timeMin))+day)
+    +(margin!==DEF_MARGIN?' · '+T.bufferShort(margin):'');
   const chip=(key,label)=>h('div',{onClick:()=>setOpt(o=>o===key?null:key),
     style:{display:'inline-flex',alignItems:'center',gap:6,padding:'12px 16px',borderRadius:30,cursor:'pointer',whiteSpace:'nowrap',
       fontSize:13,fontWeight:700,background:opt===key?ACC:PANEL,color:opt===key?'var(--onacc)':'var(--txt)',border:'1px solid '+(opt===key?ACC:'var(--border)')}},
@@ -1252,7 +1254,7 @@ function PlanScreen({from,to,via,fromText,toText,viaText,fromSugs,toSugs,viaSugs
             h('div',{style:{width:11,height:11,borderRadius:'50%',border:'2.5px solid '+ACC,flex:'none'}}),
             h('div',{style:{flex:1,minWidth:0}},
               h('div',{style:{fontSize:11,color:MUT,letterSpacing:'.08em',textTransform:'uppercase',marginBottom:3}},T.from),
-              h('input',{type:'text',value:fromText,placeholder:T.placePH,onChange:e=>on('fromText',e.target.value),
+              h('input',{type:'text',value:fromText,placeholder:geoLoading?T.myLocBusy:T.fromPH,onChange:e=>on('fromText',e.target.value),
                 style:{width:'100%',background:'transparent',border:'none',outline:'none',color:'var(--txt)',fontSize:16,fontWeight:600,fontFamily:"'Space Grotesk',sans-serif",padding:0}})
             ),
             h('div',{onClick:geoLoading?null:()=>on('myLocation'),title:T.myLoc,
@@ -1284,19 +1286,17 @@ function PlanScreen({from,to,via,fromText,toText,viaText,fromSugs,toSugs,viaSugs
           ),
           toSugs.length>0&&h('div',{style:sugsStyle},toSugs.map((s,i)=>sugItem(s,i,()=>on('selectTo',s))))
         ),
-        !showVia&&h('div',{onClick:()=>on('addVia'),style:{padding:'6px 12px 12px 35px',fontSize:13,color:MUT,cursor:'pointer'}},T.addVia),
-        !showVia&&h('div',{onClick:()=>on('swap'),style:{position:'absolute',right:16,top:'50%',transform:'translateY(-50%)',width:40,height:40,borderRadius:'50%',background:'var(--bg)',border:'1px solid var(--border)',display:'flex',alignItems:'center',justifyContent:'center',color:'var(--icon)',fontSize:16,cursor:'pointer',zIndex:2}},'⇅')
+        !showVia&&!fromSugs.length&&!toSugs.length&&h('div',{onClick:()=>on('swap'),style:{position:'absolute',right:16,top:'50%',transform:'translateY(-50%)',width:40,height:40,borderRadius:'50%',background:'var(--bg)',border:'1px solid var(--border)',display:'flex',alignItems:'center',justifyContent:'center',color:'var(--icon)',fontSize:16,cursor:'pointer',zIndex:2}},'⇅')
       ),
       // When + buffer: one line of chips, each opens its settings below
       h('div',{className:'scroll-hide',style:{display:'flex',gap:8,overflowX:'auto'}},
-        chip('when','🕒 '+whenLabel),
-        chip('buffer','⛴ '+T.bufferShort(margin))
+        chip('when','🕒 '+whenLabel)
       ),
       opt==='when'&&h('div',{style:{background:PANEL,borderRadius:16,padding:'14px 16px',display:'flex',flexDirection:'column',gap:12}},
-        h('div',{style:{display:'grid',gridTemplateColumns:'repeat(4,1fr)',background:'var(--bg)',borderRadius:12,padding:3,gap:3}},
-          ...[['now',T.modeNow],['by',T.modeBy],['leave',T.modeAt],['arrive',T.modeArr]].map(([k,label])=>
+        h('div',{style:{display:'grid',gridTemplateColumns:'repeat(3,1fr)',background:'var(--bg)',borderRadius:12,padding:3,gap:3}},
+          ...[['now',T.modeNow],['leave',T.modeAt],['arrive',T.modeArr]].map(([k,label])=>
             h('div',{key:k,onClick:()=>on('setMode',k),
-              style:{textAlign:'center',padding:'9px 2px',borderRadius:10,fontSize:12.5,fontWeight:700,cursor:'pointer',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis',
+              style:{textAlign:'center',padding:'11px 2px',borderRadius:10,fontSize:14,fontWeight:700,cursor:'pointer',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis',
                 background:mode===k?ACC:'transparent',color:mode===k?'var(--onacc)':MUT}},label))
         ),
         mode==='now'
@@ -1316,12 +1316,13 @@ function PlanScreen({from,to,via,fromText,toText,viaText,fromSugs,toSugs,viaSugs
               )
             ),
             h('div',{style:{fontSize:11.5,color:MUT,lineHeight:1.35}},mode==='by'?T.byHint:mode==='arrive'?T.arrHint:T.atHint)
+          ),
+        // time on the quay before the ferry leaves
+        h('div',{style:{borderTop:'1px solid var(--border2)',paddingTop:12}},
+          h('div',{style:{fontSize:13,color:MUT}},T.bufferLabel),
+          h('div',{style:{display:'flex',gap:8,marginTop:10}},
+            ...[-5,0,5,10,15].map(v=>h('div',{key:v,onClick:()=>on('preset',v),'data-buffer':v,style:{flex:1,textAlign:'center',padding:'11px 0',borderRadius:10,fontFamily:"'JetBrains Mono',monospace",fontSize:14,fontWeight:700,cursor:'pointer',background:p(v).bg,color:p(v).fg}},String(v)))
           )
-      ),
-      opt==='buffer'&&h('div',{style:{background:PANEL,borderRadius:16,padding:'14px 16px'}},
-        h('div',{style:{fontSize:12.5,color:MUT}},T.bufferSub),
-        h('div',{style:{display:'flex',gap:8,marginTop:10}},
-          ...[-5,0,5,10,15].map(v=>h('div',{key:v,onClick:()=>on('preset',v),style:{flex:1,textAlign:'center',padding:10,borderRadius:9,fontFamily:"'JetBrains Mono',monospace",fontSize:13,fontWeight:700,cursor:'pointer',background:p(v).bg,color:p(v).fg}},String(v)))
         )
       ),
       // tap to search again (the inputs did not change, so nothing else will)
@@ -1540,7 +1541,9 @@ function TimetableScreen({result,selectedFerry,now,T,lang,on}){
 }
 
 // ── NextFerryScreen ────────────────────────────────────────────────────────
-function NextFerryScreen({T,lang,now,nfText,nfSugs,nfStop,nfDeps,nfLoading,on}){
+function NextFerryScreen({T,lang,now,nfText,nfSugs,nfStop,nfDeps,nfLoading,tripFerries,on}){
+  // the ferries on the trip you planned, one tap from their departures
+  const mine=(tripFerries||[]).filter((f,i,a)=>f.stopId&&a.findIndex(g=>g.stopId===f.stopId)===i);
   const deps=nfDeps?nfDeps.deps.filter(d=>d.t>=now-5&&d.t<=now+1440).slice(0,40):null;
   return h('div',{className:'scroll-hide',style:{position:'absolute',inset:0,overflowY:'auto',paddingBottom:'calc(84px + env(safe-area-inset-bottom))'}},
     h('div',{style:{padding:'calc(22px + env(safe-area-inset-top)) 24px 14px'}},
@@ -1556,6 +1559,19 @@ function NextFerryScreen({T,lang,now,nfText,nfSugs,nfStop,nfDeps,nfLoading,on}){
         ),
         nfSugs.length>0&&h('div',{style:{marginTop:8,borderRadius:10,overflow:'hidden',border:'1px solid var(--border)'}},
           nfSugs.map((q,i)=>h('div',{key:q.id,onClick:()=>on('nfSelect',q),style:{padding:'11px 14px',cursor:'pointer',background:i%2?'var(--suga)':'var(--sugb)',fontSize:13}},q.name))
+        )
+      ),
+      !nfStop&&!nfText&&mine.length>0&&h('div',{'data-tripferries':''},
+        h('div',{style:{fontSize:12,color:MUT,letterSpacing:'.06em',textTransform:'uppercase',fontWeight:700,padding:'6px 4px 8px'}},T.onYourTrip),
+        h('div',{style:{background:PANEL,borderRadius:16,overflow:'hidden'}},
+          mine.map((f,i)=>h('div',{key:f.stopId,onClick:()=>on('nfSelect',{id:f.stopId,name:f.fromKai||f.name}),
+            style:{display:'flex',alignItems:'center',gap:12,padding:'15px 16px',cursor:'pointer',borderTop:i?'1px solid var(--border2)':'none'}},
+            h('span',{style:{width:30,height:30,borderRadius:'50%',background:'var(--ferry)',display:'flex',alignItems:'center',justifyContent:'center',flex:'none'}},
+              h('svg',{width:14,height:14,viewBox:'0 0 12 12'},h('path',{d:'M1 7h10l-1.6 3H2.6z M3 6V3.5h5L9.5 6z',fill:'#fff'}))),
+            h('div',{style:{flex:1,minWidth:0}},
+              h('div',{style:{fontSize:15,fontWeight:600}},shortFerry(f.name)),
+              h('div',{style:{fontSize:12,color:MUT}},T.depsFrom(shortStop(f.fromKai)||shortFerry(f.name)))),
+            h('div',{style:{color:MUT,fontSize:18}},'›')))
         )
       ),
       nfLoading&&h('div',{style:{textAlign:'center',color:MUT,padding:20,fontSize:20}},'⟳'),
@@ -1922,6 +1938,16 @@ function App(){
     return()=>clearTimeout(id);
   },[wantKey,resultsKey,errKey]);
 
+  // Like Ruter: the trip starts where you are. Pick a destination with Fra
+  // left empty and the app asks for your position once for that destination.
+  const autoLoc=useRef(null);
+  useEffect(()=>{
+    if(!to||from||fromText.trim()||geoLoading||screen!=='plan')return;
+    if(autoLoc.current===to.name)return;
+    autoLoc.current=to.name;
+    on('myLocation');
+  },[to,from,fromText,geoLoading,screen]);
+
   function addRecent(f,t){
     setRecents(prev=>{
       const item={from:f,to:t,fav:false,ts:Date.now()};
@@ -2067,7 +2093,7 @@ function App(){
     screen==='plan'&&h(PlanScreen,{key:'plan',from,to,via,fromText,toText,viaText,fromSugs,toSugs,viaSugs,showVia,date,mode,timeMin,margin,now,loading,error,gkeyFault,log,logCopied,recents,geoLoading,results,selIdx,fresh:resultsKey===wantKey,wantKey,haveKey:resultsKey,errKey,T,lang,on}),
     screen==='results'&&result&&h(ResultsScreen,{key:'res',results,selIdx,result,mode,margin,timeMin,shared,vehicle,T,lang,wide:split,on}),
     screen==='timetable'&&result&&h(TimetableScreen,{key:'tt',result,selectedFerry,now,T,lang,on}),
-    screen==='nextferry'&&h(NextFerryScreen,{key:'nf',T,lang,now,nfText,nfSugs,nfStop,nfDeps,nfLoading,on}),
+    screen==='nextferry'&&h(NextFerryScreen,{key:'nf',T,lang,now,nfText,nfSugs,nfStop,nfDeps,nfLoading,tripFerries:(result||results?.[selIdx])?.ferries,on}),
     navMode&&h(NavScreen,{key:'nav',R:result,now,margin,lang,T,on}),
     h(TabBar,{key:'tabs',screen,hasResult:!!result,T,on})
   ];

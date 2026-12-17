@@ -14,7 +14,7 @@ await p.reload({ waitUntil: 'domcontentloaded' });
 await p.waitForSelector('input[type=text]');
 // fixed departure so ferry waiting — and therefore which alternatives are
 // close enough to be shown — does not depend on when the test runs
-await when(p, 'Kl.', { time: '10:00' });
+await when(p, 'Avreise', { time: '10:00' });
 const inputs = p.locator('input[type=text]');
 await inputs.nth(0).fill('Bergen');
 await p.locator('text=Bergen, Vestland').first().click();
