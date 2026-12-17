@@ -1,4 +1,5 @@
 import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
+import { search, trips, openTrip, toSearch, when, openWhen, buffer } from './ui.mjs';
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 390, height: 780 } });
 const p = await ctx.newPage();
@@ -22,15 +23,14 @@ await inputs.nth(0).fill('Bergen');
 await p.locator('text=Bergen, Vestland').first().click();
 await inputs.nth(1).fill('Ålesund');
 await p.locator('text=Ålesund, Møre og Romsdal').first().click();
-await p.locator('text=Finn rute').click();
+await search(p);
 
 // 1. the trip still plans — OSRM takes over
 await p.waitForFunction(() => [...document.querySelectorAll('div')].some(e => e.style.fontSize === '46px'), null, { timeout: 15000 });
 console.log('fallback still plans the trip: OK');
 
 // 2. the plan screen explains why routing changed
-await p.locator('div:text-is("Plan")').click();
-await p.waitForSelector('text=Finn rute');
+await toSearch(p);
 const warn = await p.locator('text=gjelder ikke for dette domenet').count();
 console.log('key notice shown:', warn >= 1 ? 'OK' : 'FAIL');
 
@@ -42,10 +42,9 @@ console.log('console hint for the owner:', hint ? 'OK' : 'FAIL ' + JSON.stringif
 await p.locator('text=gjelder ikke for dette domenet').click();
 await p.waitForTimeout(200);
 const gone = await p.locator('text=gjelder ikke for dette domenet').count();
-await p.locator('text=Finn rute').click();
-await p.waitForFunction(() => [...document.querySelectorAll('div')].some(e => e.style.fontSize === '46px'), null, { timeout: 15000 });
-await p.locator('div:text-is("Plan")').click();
-await p.waitForSelector('text=Finn rute');
+await buffer(p, 10); // any change plans again
+await search(p);
+await toSearch(p);
 const stillGone = await p.locator('text=gjelder ikke for dette domenet').count();
 console.log('dismissable:', gone === 0 && stillGone === 0 ? 'OK stays dismissed' : `FAIL (${gone}/${stillGone})`);
 
@@ -61,10 +60,8 @@ await i2.nth(0).fill('Bergen');
 await p2.locator('text=Bergen, Vestland').first().click();
 await i2.nth(1).fill('Ålesund');
 await p2.locator('text=Ålesund, Møre og Romsdal').first().click();
-await p2.locator('text=Finn rute').click();
-await p2.waitForFunction(() => [...document.querySelectorAll('div')].some(e => e.style.fontSize === '46px'), null, { timeout: 15000 });
-await p2.locator('div:text-is("Plan")').click();
-await p2.waitForSelector('text=Finn rute');
+await search(p2);
+await toSearch(p2);
 const quiet = await p2.locator('text=Ruting bruker reserveløsningen').count();
 console.log('silent when the key works:', quiet === 0 ? 'OK' : 'FAIL');
 

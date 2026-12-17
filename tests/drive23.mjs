@@ -1,6 +1,7 @@
 // TomTom routing via /api/route: used first, gets the trip's time, falls back
 // to Google/OSRM when the deployment has no key or TomTom fails.
 import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
+import { search, trips, openTrip, toSearch, when, openWhen, buffer } from './ui.mjs';
 const browser = await chromium.launch();
 const errors = [];
 const BASE = 'http://127.0.0.1:8741/index.html';
@@ -75,10 +76,8 @@ await ctx.close();
 d = await firstDrive(p);
 const before = (await calls(p)).length;
 console.log('no key → OSRM fallback:', d === 90 ? 'OK 90 min' : 'FAIL ' + d);
-await p.locator('div:text-is("Plan")').click();
-await p.waitForSelector('text=Finn rute');
-await p.locator('text=Finn rute').click();
-await p.waitForFunction(() => [...document.querySelectorAll('div')].some(e => e.style.fontSize === '46px'), null, { timeout: 15000 });
+await buffer(p, 10); // any change plans again
+await search(p);
 await p.waitForTimeout(200);
 const after = (await calls(p)).length;
 console.log('asks only once per session:', after === before ? 'OK' : `FAIL ${before} → ${after}`);

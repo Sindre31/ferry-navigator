@@ -1,4 +1,5 @@
 import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
+import { search, trips, openTrip, toSearch, when, openWhen, buffer } from './ui.mjs';
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 390, height: 780 }, permissions: ['clipboard-write', 'clipboard-read'] });
 const p = await ctx.newPage();
@@ -36,7 +37,7 @@ console.log('copy to clipboard:', clip.includes('Ferry Navigator') && clip.inclu
 
 // 5. survives a reload — a user can find it again after the app recovers
 await p.reload({ waitUntil: 'domcontentloaded' });
-await p.waitForSelector('text=Finn rute');
+await p.waitForSelector('[data-plan]');
 const kept = await p.locator('text=feil registrert').count();
 console.log('kept across reload:', kept >= 1 ? 'OK' : 'FAIL');
 
@@ -47,7 +48,7 @@ await p.locator('div:text-is("Tøm")').click();
 await p.waitForTimeout(200);
 const gone = await p.locator('text=feil registrert').count();
 await p.reload({ waitUntil: 'domcontentloaded' });
-await p.waitForSelector('text=Finn rute');
+await p.waitForSelector('[data-plan]');
 const stillGone = await p.locator('text=feil registrert').count();
 console.log('clearing sticks:', gone === 0 && stillGone === 0 ? 'OK' : `FAIL (${gone}/${stillGone})`);
 
@@ -61,8 +62,7 @@ const inputs = p.locator('input[type=text]');
 await inputs.nth(0).fill('Bergen');
 await p.locator('text=Bergen, Vestland').first().click();
 await inputs.nth(1).fill('Ålesund');
-await p.locator('text=Ålesund, Møre og Romsdal').first().click();
-await p.locator('text=Finn rute').click();
+await p.locator('text=Ålesund, Møre og Romsdal').first().click(); // plans by itself
 await p.waitForSelector('text=feil registrert', { timeout: 20000 });
 await p.locator('text=feil registrert').first().click();
 await p.waitForTimeout(200);

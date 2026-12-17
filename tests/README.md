@@ -13,6 +13,8 @@ python3 -m http.server 8741 &
 node tests/driveN.mjs
 ```
 
+Søkeskjermen planlegger av seg selv (ingen «Finn rute»-knapp) og viser reiseforslag; et trykk åpner en reise. Felles steg for dette ligger i `tests/ui.mjs` (`search`, `trips`, `openTrip`, `toSearch`, `when`, `buffer`) — bruk dem i nye tester.
+
 Testene forventer `index.html` med:
 - `vendor/react.js` + `vendor/react-dom.js` (React 18 UMD)
 - `mock.html`-innholdet injisert før `'use strict'`-scriptet
@@ -42,11 +44,12 @@ Testene forventer `index.html` med:
 | drive21 | Avvist Google-nøkkel: fallback til OSRM + melding |
 | drive22 | Feillogg: fangst, visning, kopiering, tømming, sending til /api/log |
 | drive23 | TomTom-ruting: brukes først, får avreise-/ankomsttid, reserve uten nøkkel og ved feil |
+| drive24 | TomTom-kart + trafikklag: nøkkel fra /api/config, huskes, mørk stil, tilbake til CARTO uten nøkkel |
 | apilog | `api/log.js` uten nettleser: gyldige og ugyldige kall, avkorting, død webhook |
 | apiroute | `api/route.js` uten nettleser: validering, nøkkel på serveren, TomTom → OSRM-format, feilkoder |
 
 Screenshots havner i `$SHOT_DIR` (standard `/tmp/ferrynav-shots`).
 
-Alle 23 nettlesertestene skal være grønne. `node tests/apilog.mjs` og `node tests/apiroute.mjs` kjører uten server. `mock.html` genererer rutetider for i dag og i
+Alle 24 nettlesertestene skal være grønne. `drive3`, `drive4` og `drive7` planlegger «nå», og mocken har ingen ferger etter kl. 22 — kjørt sent på kvelden feiler de (også før denne endringen). `node tests/apilog.mjs` og `node tests/apiroute.mjs` kjører uten server. `mock.html` genererer rutetider for i dag og i
 morgen i Oslo-tid, slik at appen bruker «live» data (ikke demo-rutene) og
 innstilte avganger havner innenfor rutetabellens vindu uansett når testene kjøres.

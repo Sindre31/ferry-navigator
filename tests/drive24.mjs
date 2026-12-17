@@ -1,0 +1,67 @@
+// TomTom base map + traffic layer: used when /api/config hands out a map
+// key, remembered for the next visit, CARTO otherwise, dark style in dark mode.
+import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
+const browser = await chromium.launch();
+const errors = [];
+const BASE = 'http://127.0.0.1:8741/index.html';
+const oslo = d => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Oslo' }).format(d);
+const LINK = BASE + '?' + new URLSearchParams({
+  fra: 'Bergen', fra_p: '60.39000,5.32000', til: 'Ålesund', til_p: '62.47000,6.15000',
+  dato: oslo(new Date(Date.now() + 864e5)), modus: 'leave', tid: '480', buffer: '5' });
+
+const ctx = await browser.newContext({ viewport: { width: 390, height: 780 } });
+let cfg = 'undefined';
+await ctx.addInitScript(() => { const c = sessionStorage.getItem('cfg'); if (c !== null) window.__mapcfg = JSON.parse(c); });
+const p = await ctx.newPage();
+p.on('pageerror', e => errors.push(e.message));
+
+async function load(mapcfg, theme) {
+  await p.goto(BASE, { waitUntil: 'domcontentloaded' });
+  await p.evaluate(([c, t]) => {
+    if (c === undefined) sessionStorage.removeItem('cfg'); else sessionStorage.setItem('cfg', JSON.stringify(c));
+    localStorage.setItem('fn_theme', t);
+  }, [mapcfg, theme]);
+  await p.goto(LINK, { waitUntil: 'domcontentloaded' });
+  await p.waitForFunction(() => [...document.querySelectorAll('div')].some(e => e.style.fontSize === '46px'), null, { timeout: 15000 });
+  await p.waitForTimeout(300);
+  return p.evaluate(() => {
+    const t = window.__tiles || [];
+    return { all: t.map(x => x.url), on: t.filter(x => x.on).map(x => ({ url: x.url, opts: x.opts })) };
+  });
+}
+const host = u => u.includes('cartocdn') ? 'carto' : u.includes('/traffic/') ? 'traffic' : u.includes('api.tomtom.com/map') ? 'tomtom' : u;
+const kinds = list => list.map(x => host(x.url || x)).sort().join('+');
+
+// 1. no map key on the deployment → CARTO, as before
+let t = await load(undefined, 'light');
+console.log('no key → CARTO:', kinds(t.on) === 'carto' ? 'OK' : 'FAIL ' + kinds(t.on));
+
+// 2. key handed out → TomTom light + traffic flow, CARTO taken down
+t = await load({ tomtomMapKey: 'map-key' }, 'light');
+const base = t.on.find(x => host(x.url) === 'tomtom'), traffic = t.on.find(x => host(x.url) === 'traffic');
+console.log('key → TomTom + traffic:', kinds(t.on) === 'tomtom+traffic' ? 'OK' : 'FAIL ' + kinds(t.on));
+console.log('light style:', base && base.url.includes('/basic/main/') && traffic.url.includes('/flow/relative0/') ? 'OK' : 'FAIL ' + JSON.stringify(t.on));
+console.log('key + 512 px tiles:', base && base.url.includes('key=map-key') && traffic.url.includes('key=map-key') &&
+  base.opts.tileSize === 512 && base.opts.zoomOffset === -1 ? 'OK' : 'FAIL');
+console.log('traffic drawn above the map:', traffic && traffic.opts.zIndex > 1 ? 'OK' : 'FAIL');
+console.log('TomTom credited:', base && base.opts.attribution === '© TomTom' ? 'OK' : 'FAIL');
+
+// 3. next visit draws TomTom straight away — no CARTO detour
+t = await load({ tomtomMapKey: 'map-key' }, 'light');
+console.log('remembered key → no CARTO flash:', !t.all.some(u => host(u) === 'carto') ? 'OK' : 'FAIL ' + kinds(t.all));
+
+// 4. dark mode → night map + dark traffic
+t = await load({ tomtomMapKey: 'map-key' }, 'dark');
+console.log('dark style:', t.on.some(x => x.url.includes('/basic/night/')) && t.on.some(x => x.url.includes('/flow/relative0-dark/')) ? 'OK' : 'FAIL ' + JSON.stringify(t.on.map(x => x.url)));
+
+// 5. key removed from the deployment → back to CARTO
+t = await load({ tomtomMapKey: null }, 'light');
+console.log('key removed → CARTO again:', kinds(t.on) === 'carto' ? 'OK' : 'FAIL ' + kinds(t.on));
+
+// 6. offline (no answer at all) keeps the last known key
+await load({ tomtomMapKey: 'map-key' }, 'light');
+t = await load(undefined, 'light');
+console.log('no answer keeps last key:', kinds(t.on) === 'tomtom+traffic' ? 'OK' : 'FAIL ' + kinds(t.on));
+
+console.log(errors.length ? 'PAGE ERRORS:\n' + errors.join('\n') : 'no page errors');
+await browser.close();

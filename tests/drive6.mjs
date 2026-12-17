@@ -1,4 +1,5 @@
 import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
+import { search, trips, openTrip, toSearch, when, openWhen, buffer } from './ui.mjs';
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 390, height: 780 } });
 const p = await ctx.newPage();
@@ -6,13 +7,13 @@ const errors = [];
 p.on('pageerror', e => errors.push(e.message));
 await p.goto('http://127.0.0.1:8741/index.html', { waitUntil: 'domcontentloaded' });
 await p.waitForSelector('input[type=text]');
-await p.locator('div:text-is("Ankomst")').click();
+await when(p, 'Ankomst');
 const inputs = p.locator('input[type=text]');
 await inputs.nth(0).fill('Bergen');
 await p.locator('text=Bergen, Vestland').first().click();
 await inputs.nth(1).fill('Ålesund');
 await p.locator('text=Ålesund, Møre og Romsdal').first().click();
-await p.locator('text=Finn rute').click();
+await search(p);
 await p.waitForFunction(() => [...document.querySelectorAll('div')].some(e => e.style.fontSize === '46px'), null, { timeout: 10000 });
 
 // the chip you are booked on is the one filled in ferry blue

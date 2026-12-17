@@ -1,5 +1,6 @@
 import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
 import { mkdirSync } from 'node:fs';
+import { search, trips, openTrip, toSearch, when, openWhen, buffer } from './ui.mjs';
 
 const BASE = 'http://127.0.0.1:8741/index.html';
 const SHOT = process.env.SHOT_DIR || '/tmp/ferrynav-shots';
@@ -35,7 +36,7 @@ await m.waitForTimeout(600);
 const sugCount = await m.locator('text=Bergen, Vestland').count();
 console.log('suggestions after select:', sugCount <= 1 ? 'OK closed' : 'FAIL still open (' + sugCount + ')');
 await m.screenshot({ path: SHOT + '/1-mobile-plan.png' });
-await m.locator('text=Finn rute').click();
+await search(m);
 await m.waitForFunction(() => [...document.querySelectorAll('div')].some(e => e.style.fontSize === '46px'), null, { timeout: 10000 });
 console.log('route planned: OK');
 

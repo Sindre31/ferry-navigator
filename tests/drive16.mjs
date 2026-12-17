@@ -1,5 +1,6 @@
 import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
 import { mkdirSync } from 'node:fs';
+import { search, trips, openTrip, toSearch, when, openWhen, buffer } from './ui.mjs';
 const SHOT = process.env.SHOT_DIR || '/tmp/ferrynav-shots';
 mkdirSync(SHOT, { recursive: true });
 const browser = await chromium.launch();
@@ -13,23 +14,21 @@ await p.reload({ waitUntil: 'domcontentloaded' });
 await p.waitForSelector('input[type=text]');
 
 // depart-at 12:08 → you leave exactly at 12:08, the wait lands at the quay
-await p.locator('div:text-is("Kl.")').click();
-await p.locator('input[type=time]').fill('12:08');
+await when(p, 'Kl.', { time: '12:08' });
 const inputs = p.locator('input[type=text]');
 await inputs.nth(0).fill('Bergen');
 await p.locator('text=Bergen, Vestland').first().click();
 await inputs.nth(1).fill('Ålesund');
 await p.locator('text=Ålesund, Møre og Romsdal').first().click();
-await p.locator('text=Finn rute').click();
-await p.waitForFunction(() => [...document.querySelectorAll('div')].some(e => e.style.fontSize === '46px'), null, { timeout: 15000 });
+await search(p);
 const getLeave = () => p.$$eval('div', els => els.find(e => e.style.fontSize === '46px').textContent);
 const leave = await getLeave();
 console.log('depart-at leaves exactly:', leave, leave === '12:08' ? 'OK exactly 12:08' : 'FAIL moved off 12:08');
 
-// tab bar visible on results, back button gone
-const planTab = await p.locator('div:text-is("Plan")').count();
-const backBtn = await p.locator('div:text-is("‹")').count();
-console.log('results: tab bar', planTab >= 1 ? 'OK visible' : 'FAIL', '| back button', backBtn === 0 ? 'OK removed' : 'FAIL still there');
+// tab bar visible on the trip, and a way back to the suggestions
+const planTab = await p.locator('div:text-is("Reise")').count();
+const backBtn = await p.locator('[data-back]').count();
+console.log('trip: tab bar', planTab >= 1 ? 'OK visible' : 'FAIL', '| back to suggestions', backBtn === 1 ? 'OK' : 'FAIL');
 
 // tight: pick an earlier ferry #1 chip reachable from requested time with <buffer slack
 await p.$$eval('div', els => { const c = els.filter(e => e.children.length === 0 && /^\d\d:\d\d( \+1)?$/.test(e.textContent) && e.style.cursor === 'pointer' && e.style.fontSize === '12px'); c[1].click(); });
