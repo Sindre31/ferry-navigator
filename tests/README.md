@@ -33,11 +33,11 @@ Testene forventer `index.html` med:
 | drive10 | Kaiankomst, favoritter fra/til, standardmodus |
 | drive11 | Google-pipeline med kystrute |
 | drive12 | Sortering + rød forsinket ankomst |
-| drive13 | Karttid oppdateres ved fergebytte |
+| drive13 | Ingen tidsbobler på kartet; ankomst oppdateres ved fergebytte |
 | drive14 | Navigasjonsmodus (GPS-simulering) |
 | drive15 | Ferge 1 flytter avreise; ferge 2 varsler |
 | drive16 | Avreise kl. er presis, meny, iPad stående/liggende/mini + mobil liggende |
-| drive17 | Beste avreisetider |
+| drive17 | Enkel reiseside (ingen chips/beste tider), kart i fullskjerm |
 | drive18 | Lyse farger |
 | drive19 | Auto-oppdatering, omruting, live fartøy, offline-plan |
 | drive20 | Tidsmodus: Nå / Innen / Kl. / Ankomst |

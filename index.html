@@ -85,6 +85,7 @@ no:{
   find:'Finn rute',finding:'⟳ Beregner rute…',
   latestDep:'Avreise senest',plainDep:'Avreise',
   arrivalWord:'ankomst',plusDay:' (+1 dag)',
+  mapFull:'Vis kart i fullskjerm',mapClose:'Lukk kartet',
   ferriesN:n=>n+(n>1?' ferger':' ferge'),noFerryB:'Ingen ferge',withoutFerry:'Uten ferge',
   bufferChip:m=>m+' min buffer',
   timetables:'Rutetider',share:'Del',copied:'✓ Kopiert',
@@ -97,8 +98,8 @@ no:{
   bufferShort:m=>'Buffer '+m+' min',backTrips:'Reiseforslag',ferryAt:(n,t)=>n+' '+t,alertShort:'Avvik',
   noFerryCard:'Kjør hele veien',fillHint:'Skriv inn hvor du skal, så finner vi reisen med fergene for deg.',
   nextTitle:'Neste ferge',quayPH:'Søk fergekai…',inMin:m=>'om '+m+' min',
-  depart:'Avreise',drive:'Kjør',ferryW:'Ferge',minBuffer:'min buffer',minCrossing:'min kryssing',quayArr:'Ved kai ca.',
-  thenDrive:'deretter kjør',arriveT:'Ankomst',done:'Reise fullført',
+  depart:'Avreise',drive:'Kjør',ferryW:'Ferge',minBuffer:'min buffer',minCrossing:'min overfart',quayArr:'På kaia',
+  thenDrive:'Kjør videre',arriveT:'Ankomst',done:'',
   fareEst:'Fergetakst · estimat',
   errNoRoute:'Ingen rute funnet',errGeneric:'Noe gikk galt – prøv igjen',
   veh:'Kjøretøy',vehCar:'Bil',vehEv:'El-bil',vehMc:'MC',vehLong:'Over 6 m',
@@ -904,7 +905,7 @@ async function planOneRoute(osrmRoute,{from,to,via,date,timeMin,mode,margin,lang
     boarded.push(dep);
     const nd=DRIVES[i+1];
     steps.push({type:'ferry',time:dep,timeColor:'var(--ferry)',title:S.ferryW+' · '+F.name,
-      sub:S.quayArr+' '+fmt(t)+' · '+buf+' '+S.minBuffer+' · '+F.crossingMin+' '+S.minCrossing,
+      sub:S.quayArr+' '+fmt(t)+' · '+F.crossingMin+' '+S.minCrossing,
       sub2:nd?.dur?S.thenDrive+' '+durFmt(nd.dur)+' · '+nd.km+' km':'',
       hasSub2:!!(nd?.dur),notLast:true,ferryIdx:i,alert:F.alerts[0]||null});
     t=dep+F.crossingMin+(nd?.dur||0);
@@ -975,7 +976,7 @@ function scheduleResult(R,{timeMin,mode,margin,lang,date}){
     const dep=earliestDep(F[i].dep,tc+margin),buf=dep-tc,nd=D[i+1];
     kaiArr.push(tc);boarded.push(dep);
     steps.push({type:'ferry',time:dep,timeColor:'var(--ferry)',title:S.ferryW+' · '+F[i].name,
-      sub:S.quayArr+' '+fmt(tc)+' · '+Math.max(buf,0)+' '+S.minBuffer+' · '+F[i].crossingMin+' '+S.minCrossing,
+      sub:S.quayArr+' '+fmt(tc)+' · '+F[i].crossingMin+' '+S.minCrossing,
       sub2:nd?.dur?S.thenDrive+' '+durFmt(nd.dur)+' · '+nd.km+' km':'',
       hasSub2:!!(nd?.dur),notLast:true,ferryIdx:i,alert:F[i].alerts[0]||null,
       tight:buf>=0&&buf<margin?S.tightWarn(buf):null});
@@ -1022,7 +1023,7 @@ function rescheduleResult(R,anchor,margin,S,mode){
     const dep=boarded[i],buf=dep-tc,nd=D[i+1];
     kaiArr.push(tc);
     steps.push({type:'ferry',time:dep,timeColor:'var(--ferry)',title:S.ferryW+' · '+F[i].name,
-      sub:S.quayArr+' '+fmt(tc)+' · '+Math.max(buf,0)+' '+S.minBuffer+' · '+F[i].crossingMin+' '+S.minCrossing,
+      sub:S.quayArr+' '+fmt(tc)+' · '+F[i].crossingMin+' '+S.minCrossing,
       sub2:nd?.dur?S.thenDrive+' '+durFmt(nd.dur)+' · '+nd.km+' km':'',
       hasSub2:!!(nd?.dur),notLast:true,ferryIdx:i,alert:F[i].alerts[0]||null,
       warn:(i===ai&&lateBy>0)?S.lateWarn(lateBy):(buf<0?S.lateWarn(-buf):null),
@@ -1139,35 +1140,8 @@ function MapView({results,selIdx,selTotal,from,to,controls,onSelect}){
     if(lone)map.setView([lone.lat,lone.lon],9);
     else if(bounds.isValid())map.fitBounds(bounds,{padding:[28,28]});
     else map.setView([64.2,12.5],4);
-    // Time badge per alternative — tap to select. Placed after the map is
-    // framed so badges can slide along their route until they no longer
-    // collide on screen (measured in pixels, not degrees).
-    const span=(typeof bounds.getNorth==='function'&&bounds.isValid())
-      ?Math.hypot(bounds.getNorth()-bounds.getSouth(),bounds.getEast()-bounds.getWest()):1;
-    const px=typeof map.latLngToContainerPoint==='function'
-      ?(a,b)=>{const p1=map.latLngToContainerPoint(a),p2=map.latLngToContainerPoint(b);return Math.hypot(p1.x-p2.x,p1.y-p2.y);}
-      :null;
-    const apart=(a,b)=>px?px(a,b)>74:Math.hypot(a[0]-b[0],a[1]-b[1])>span*0.09;
-    const placedBadges=[];
-    results.forEach((R,i)=>{
-      const g=R.osrmRoute?.geometry?.coordinates;
-      if(!g?.length)return;
-      let pt=null;
-      for(const f of[0.5,0.42,0.58,0.34,0.66,0.26,0.74,0.18,0.82]){
-        const c=g[Math.min(g.length-1,Math.floor(g.length*f))];
-        if(placedBadges.every(p=>apart(p,[c[1],c[0]]))){pt=c;break;}
-      }
-      if(!pt)pt=g[Math.floor(g.length/2)];
-      placedBadges.push([pt[1],pt[0]]);
-      const seld=i===selIdx;
-      // Selected badge shows the derived total so picking another ferry
-      // departure updates the time on the map too
-      const tot=seld&&selTotal!=null?selTotal:R.total;
-      const icon=L.divIcon({className:'',iconSize:null,iconAnchor:[26,13],
-        html:`<div style="padding:4px 10px;border-radius:20px;font:700 11px 'JetBrains Mono',monospace;white-space:nowrap;background:${seld?mAcc:'var(--glass3)'};color:${seld?'var(--onacc)':'var(--txt)'};border:1px solid ${seld?mAcc:'var(--dim)'};box-shadow:0 2px 8px rgba(0,0,0,.35);">${durFmt(tot)}${R.numFerries?' ⛴':''}</div>`});
-      const lm=L.marker([pt[1],pt[0]],{icon}).addTo(map);
-      lm.on('click',()=>onSelect(i));
-    });
+    // No time badges on the map: the trip list and the sheet already say it,
+    // and on a small screen they piled up on each other
     // live ferry vessels on the selected route's crossings
     let vessels=[],vTimer=null;
     const bbox=ferryBBox(sel?.osrmSteps);
@@ -1185,7 +1159,7 @@ function MapView({results,selIdx,selTotal,from,to,controls,onSelect}){
     }
     mRef.current=map;
     return()=>{if(vTimer)clearInterval(vTimer);if(mRef.current){mRef.current.remove();mRef.current=null;}};
-  },[results,selIdx,selTotal,from,to,controls]);
+  },[results,selIdx,from,to,controls]);
   return h('div',{ref:cRef,style:{width:'100%',height:'100%'}});
 }
 
@@ -1411,13 +1385,18 @@ function PlanScreen({from,to,via,fromText,toText,viaText,fromSugs,toSugs,viaSugs
 // ── ResultsScreen ──────────────────────────────────────────────────────────
 // Map with the route overlays. On phones it sits above the bottom sheet
 // (which overlaps its lower edge); in browser mode it fills the right pane.
-function MapPane({results,selIdx,R,from,to,T,inset,on}){
-  const bottom=inset?32:16;
+function MapPane({results,selIdx,R,from,to,T,inset,full,on}){
+  const bottom=inset?32:full?'calc(20px + env(safe-area-inset-bottom))':16;
+  const round={width:44,height:44,borderRadius:'50%',background:'var(--glass2)',border:'1px solid var(--border)',boxShadow:'0 2px 10px rgba(20,35,50,.18)',
+    display:'flex',alignItems:'center',justifyContent:'center',cursor:'pointer',zIndex:400,position:'absolute',right:14,color:'var(--txt)'};
   return h('div',{style:{position:'absolute',inset:0,overflow:'hidden'}},
+    // full screen on/off: top right, clear of the notch
+    h('div',{onClick:()=>on(full?'mapSmall':'mapFull'),'data-mapfull':full?'close':'open',title:full?T.mapClose:T.mapFull,
+      style:{...round,top:'calc(12px + env(safe-area-inset-top))',fontSize:full?20:18,fontWeight:700}},
+      full?'✕':h('svg',{width:18,height:18,viewBox:'0 0 18 18',fill:'none',stroke:'currentColor',strokeWidth:2,strokeLinecap:'round'},
+        h('path',{d:'M2 7V2h5M11 2h5v5M16 11v5h-5M7 16H2v-5'}))),
     h(MapView,{results,selIdx,selTotal:R?.total,from:R?.from||from,to:R?.to||to,controls:!inset,onSelect:i=>on('selAlt',i)}),
-    R?h('div',{style:{position:'absolute',right:16,top:'calc(14px + env(safe-area-inset-top))',padding:'7px 13px',borderRadius:30,background:'var(--glass)',backdropFilter:'blur(6px)',fontSize:12,fontWeight:600,border:'1px solid var(--border)',zIndex:400}},R.numFerries?T.ferriesN(R.numFerries):T.noFerryB):null,
-    R?.isLive?h('div',{style:{position:'absolute',right:16,bottom,padding:'4px 10px',borderRadius:20,background:'rgba(43,217,208,.2)',border:'1px solid '+ACC,fontSize:10,fontWeight:700,color:ACC,zIndex:400,letterSpacing:'.06em'}},T.liveData):null,
-    R?h('div',{onClick:()=>on('startNav'),style:{position:'absolute',left:16,bottom,padding:'10px 18px',borderRadius:24,background:ACC,color:'var(--onacc)',fontSize:13,fontWeight:700,fontFamily:"'Space Grotesk',sans-serif",cursor:'pointer',zIndex:400,boxShadow:'0 4px 16px rgba(43,217,208,.4)'}},'▶ '+T.navStart):null
+    R?h('div',{onClick:()=>on('startNav'),'data-start':'',style:{position:'absolute',left:16,bottom,padding:'10px 18px',borderRadius:24,background:ACC,color:'var(--onacc)',fontSize:13,fontWeight:700,fontFamily:"'Space Grotesk',sans-serif",cursor:'pointer',zIndex:400,boxShadow:'0 4px 16px rgba(43,217,208,.4)'}},'▶\uFE0E '+T.navStart):null
   );
 }
 
@@ -1425,8 +1404,6 @@ function ResultsScreen({results,selIdx,result,mode,margin,timeMin,shared,vehicle
   const R=result||results[selIdx];
   // Arrive-by mode: arriving later than requested is flagged in red
   const late=mode==='arrive'&&R.arrive>timeMin;
-  const [bestOpen,setBestOpen]=useState(false);
-  const bestRows=R.numFerries?bestDepartures(results[selIdx],margin):[];
   // In browser mode the map lives in its own pane, so the sheet is the whole
   // screen: no rounded lip over the map and no drag handle.
   const sheetShell=wide
@@ -1457,32 +1434,8 @@ function ResultsScreen({results,selIdx,result,mode,margin,timeMin,shared,vehicle
           h('span',{style:late?{color:'var(--red)',fontWeight:700}:undefined},T.arrivalWord+' '+fmt(R.arrive)+(R.arrive>=1440?T.plusDay:'')),
           h('br'),durFmt(R.total))
       ),
-      h('div',{style:{display:'flex',gap:7,margin:'12px 0 10px',flexWrap:'wrap'}},
-        h('span',{style:{padding:'6px 12px',borderRadius:30,background:PANEL,fontSize:12,fontWeight:600,fontFamily:"'JetBrains Mono',monospace"}},R.distance+' km'),
-        h('span',{style:{padding:'6px 12px',borderRadius:30,background:PANEL,fontSize:12,fontWeight:600}},R.numFerries?T.ferriesN(R.numFerries):T.noFerryB),
-        h('span',{style:{padding:'6px 12px',borderRadius:30,background:'rgba(43,217,208,.12)',color:ACC,fontSize:12,fontWeight:600}},T.bufferChip(margin)),
-        bestRows.length>1?h('span',{onClick:()=>setBestOpen(v=>!v),style:{padding:'6px 12px',borderRadius:30,background:bestOpen?ACC:PANEL,color:bestOpen?'var(--onacc)':'var(--txt)',fontSize:12,fontWeight:700,cursor:'pointer'}},'☀ '+T.bestTimes+(bestOpen?' ▴':' ▾')):null
-      ),
-      bestOpen&&bestRows.length>1?h('div',{style:{marginBottom:12,borderRadius:14,border:'1px solid var(--border)',background:PANEL,overflow:'hidden'}},
-        h('div',{style:{padding:'9px 14px 7px',fontSize:11,color:MUT,borderBottom:'1px solid var(--border2)'}},T.bestHint),
-        h('div',{className:'scroll-hide',style:{maxHeight:250,overflowY:'auto'}},
-          bestRows.map((r,i)=>h('div',{key:i,onClick:()=>{on('pickDep',{ferryIdx:0,dep:r.dep});setBestOpen(false);},
-            style:{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'10px 14px',cursor:'pointer',
-              borderBottom:i<bestRows.length-1?'1px solid var(--border2)':'none',
-              background:r.best?'rgba(43,217,208,.07)':'transparent'}},
-            h('div',{style:{display:'flex',alignItems:'center',gap:10}},
-              h('span',{style:{fontFamily:"'JetBrains Mono',monospace",fontSize:14,fontWeight:700,color:r.best?ACC:'var(--txt)'}},fmt(r.leave)),
-              h('span',{style:{fontSize:11,color:MUT}},'→ '+fmt(r.arrive)+(r.arrive>=1440?' +1':''))
-            ),
-            h('div',{style:{display:'flex',alignItems:'center',gap:8}},
-              h('span',{style:{fontFamily:"'JetBrains Mono',monospace",fontSize:13,fontWeight:700,color:r.best?ACC:MUT}},durFmt(r.total)),
-              r.best?h('span',{style:{fontSize:9,fontWeight:800,color:'var(--onacc)',background:ACC,padding:'2px 6px',borderRadius:6,letterSpacing:'.06em'}},T.bestBadge):null
-            )
-          ))
-        )
-      ):null,
       // Timeline
-      h('div',{style:{paddingTop:4}},
+      h('div',{style:{paddingTop:18}},
         R.steps.map((step,i)=>h('div',{key:i,style:{display:'flex',gap:14}},
           h('div',{style:{display:'flex',flexDirection:'column',alignItems:'center',width:14,flex:'none'}},
             step.type==='depart'?h('div',{style:{width:12,height:12,borderRadius:'50%',border:'3px solid '+ACC,marginTop:3}}):null,
@@ -1494,7 +1447,7 @@ function ResultsScreen({results,selIdx,result,mode,margin,timeMin,shared,vehicle
             h('div',{onClick:step.ferryIdx!=null?()=>on('openTT',step.ferryIdx):undefined,style:{cursor:step.ferryIdx!=null?'pointer':'default'}},
               h('div',{style:{fontFamily:"'JetBrains Mono',monospace",fontSize:15,fontWeight:700,color:(step.type==='arrive'&&late)?'var(--red)':step.timeColor}},fmt(step.time)+(step.time>=1440?' +1':'')),
               h('div',{style:{fontSize:15,fontWeight:600,fontFamily:"'Space Grotesk',sans-serif"}},step.title),
-              h('div',{style:{fontSize:12,color:MUT}},step.sub),
+              step.sub?h('div',{style:{fontSize:12,color:MUT}},step.sub):null,
               step.hasSub2?h('div',{style:{fontSize:12,color:MUT,marginTop:1}},step.sub2):null,
               step.warn?h('div',{style:{fontSize:11,color:'var(--red)',background:'rgba(255,107,107,.1)',border:'1px solid rgba(255,107,107,.35)',borderRadius:8,padding:'6px 9px',marginTop:6,fontWeight:600}},step.warn):null,
               !step.warn&&step.tight?h('div',{style:{fontSize:11,color:'var(--amber)',background:'rgba(237,185,59,.1)',border:'1px solid rgba(237,185,59,.3)',borderRadius:8,padding:'6px 9px',marginTop:6,fontWeight:600}},step.tight):null,
@@ -1851,6 +1804,8 @@ function App(){
   const [logCopied,setLogCopied]=useState(false);
   useEffect(()=>{onErrorLog=setLog;return()=>{onErrorLog=null;};},[]);
   const [selectedFerry,setSelectedFerry]=useState(0);
+  const [mapFull,setMapFull]=useState(false);
+  useEffect(()=>{setMapFull(false);},[screen]);
   const [now,setNow]=useState(nowMinutes);
   const [shared,setShared]=useState(false);
   // iPad (either way up) and desktop: list and map side by side.
@@ -2084,7 +2039,9 @@ function App(){
           .finally(()=>setNfLoading(false));
         break;}
       case 'nfClear': setNfText('');setNfStop(null);setNfSugs([]);setNfDeps(null);break;
-      case 'startNav': setScreen('nav');break;
+      case 'startNav': setMapFull(false);setScreen('nav');break;
+      case 'mapFull': setMapFull(true);break;
+      case 'mapSmall': setMapFull(false);break;
       case 'applyReroute':{
         setResults(data);setSelIdx(0);setAnchors({});
         savePlan({results:data,selIdx:0,date,mode,timeMin,margin,vehicle});
@@ -2112,7 +2069,7 @@ function App(){
     h(TabBar,{key:'tabs',screen,hasResult:!!result,T,on})
   ];
 
-  const frame={width:'100%',height:'100%',overflow:'hidden',background:'var(--bg)',position:'relative',color:'var(--txt)',fontFamily:"'DM Sans',sans-serif"};
+  const frame={width:'100%',height:'100%',overflow:'hidden',background:'var(--bg)',position:'relative',isolation:'isolate',color:'var(--txt)',fontFamily:"'DM Sans',sans-serif"};
   // Browser mode: controls in a fixed-width panel, map filling the rest.
   // The map keeps showing the planned route while you browse the other tabs.
   const inner=split
@@ -2122,12 +2079,17 @@ function App(){
           h(MapPane,{results:results||EMPTY,selIdx,R:result,from,to,T,inset:false,on}))
       )
     :h('div',{style:frame},panel);
+  // The map on its own over the whole screen, from the trip or the side pane
+  const fullMap=mapFull&&!navMode&&(result||results)
+    ?h('div',{'data-fullmap':'',style:{position:'absolute',inset:0,zIndex:10,isolation:'isolate',background:'var(--bg2)'}},
+        h(MapPane,{results:results||EMPTY,selIdx,R:result,from,to,T,inset:false,full:true,on}))
+    :null;
 
   // Always the whole screen (100dvh follows the mobile browser chrome);
   // side insets keep content clear of the notch on a phone turned sideways
   return h('div',{style:{position:'fixed',inset:0,height:'100dvh',background:'var(--bg)',
       paddingLeft:'env(safe-area-inset-left)',paddingRight:'env(safe-area-inset-right)'}},
-    h('div',{style:{width:'100%',height:'100%',position:'relative',overflow:'hidden'}},inner)
+    h('div',{style:{width:'100%',height:'100%',position:'relative',overflow:'hidden'}},inner,fullMap)
   );
 }
 

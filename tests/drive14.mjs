@@ -25,7 +25,7 @@ await p.locator('text=Ålesund, Møre og Romsdal').first().click();
 await search(p);
 
 // 1. start navigation
-await p.locator('text=▶ Start').click();
+await p.locator('[data-start]').click();
 await p.waitForSelector('text=til fergekaia', { timeout: 10000 });
 const pill = await p.locator('div').filter({ hasText: /^⛴ .+til fergekaia$/ }).first().textContent();
 console.log('nav started, ferry distance:', pill.trim());
