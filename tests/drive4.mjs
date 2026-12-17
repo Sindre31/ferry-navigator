@@ -24,6 +24,13 @@ await p.locator('input[type=text]').nth(1).fill('Ålesund');
 await p.locator('text=Ålesund, Møre og Romsdal').first().click();
 await p.waitForFunction(() => document.querySelector('input[type=text]').value === 'Testveien 1, Bergen', null, { timeout: 8000 });
 console.log('my location filled in by itself: OK "Testveien 1, Bergen"');
+// no location button: emptying Fra goes back to where you are
+console.log('no location button:', (await p.locator('div:text-is("⌖")').count()) === 0 ? 'OK' : 'FAIL');
+const fra = p.locator('input[type=text]').first();
+await fra.fill('Ber');
+await fra.fill('');
+await p.waitForFunction(() => document.querySelector('input[type=text]').value === 'Testveien 1, Bergen', null, { timeout: 8000 });
+console.log('emptied Fra → my position again: OK');
 await search(p);
 console.log('trip from my position planned: OK');
 

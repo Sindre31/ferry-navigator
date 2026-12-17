@@ -72,7 +72,7 @@ function altLimit(bestTotal){return Math.min(bestTotal*1.25,bestTotal+45)+5;}
 const STR={
 no:{
   planTitle:'Hvor skal du?',from:'Fra',to:'Til',via:'Via',addVia:'+ Legg til via-punkt',
-  placePH:'Sted, adresse eller fergekai',fromPH:'Min posisjon',bufferLabel:'Tid på kaia før avgang',viaPH:'Innom sted…',myLoc:'Bruk min posisjon',myLocBusy:'Finner posisjonen din…',
+  placePH:'Sted, adresse eller fergekai',fromPH:'Min posisjon',bufferLabel:'Tid på kaia før avgang',viaPH:'Innom sted…',myLocBusy:'Finner posisjonen din…',
   date:'Dato',departAt:'Avreise kl.',arriveBy:'Ankomst kl.',nowBtn:'Nå',
   modeNow:'Nå',modeBy:'Innen',modeAt:'Avreise',modeArr:'Ankomst',
   stepArr:'Ankomst',stepDep:'Avreise',stepBy:'Avreise innen',
@@ -1279,14 +1279,11 @@ function PlanScreen({from,to,via,fromText,toText,viaText,fromSugs,toSugs,viaSugs
         h('div',{style:{padding:'8px 12px 10px',borderBottom:'1px solid var(--border)'}},
           h('div',{style:{display:'flex',alignItems:'center',gap:12}},
             h('div',{style:{width:11,height:11,borderRadius:'50%',border:'2.5px solid '+ACC,flex:'none'}}),
-            h('div',{style:{flex:1,minWidth:0}},
+            h('div',{style:{flex:1,minWidth:0,marginRight:44}},
               h('div',{style:{fontSize:11.5,color:MUT,fontWeight:600,marginBottom:2}},T.from),
               h('input',{type:'text',value:fromText,placeholder:geoLoading?T.myLocBusy:T.fromPH,onChange:e=>on('fromText',e.target.value),
                 style:{width:'100%',background:'transparent',border:'none',outline:'none',color:'var(--txt)',fontSize:17,fontWeight:600,fontFamily:"'DM Sans',sans-serif",padding:0}})
             ),
-            h('div',{onClick:geoLoading?null:()=>on('myLocation'),title:T.myLoc,
-              style:{width:40,height:40,borderRadius:'50%',background:'var(--bg)',border:'1px solid var(--border)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:16,cursor:'pointer',flex:'none',marginRight:44,color:geoLoading?ACC:'var(--icon)'}},
-              geoLoading?'⟳':'⌖')
           ),
           fromSugs.length>0&&h('div',{style:sugsStyle},fromSugs.map((s,i)=>sugItem(s,i,()=>on('selectFrom',s))))
         ),
@@ -1991,7 +1988,7 @@ function App(){
 
   function on(action,data){
     switch(action){
-      case 'fromText': setFromText(data);setFrom(null);break;
+      case 'fromText': setFromText(data);setFrom(null);if(!data.trim())autoLoc.current=null;break;
       case 'toText': setToText(data);setTo(null);break;
       case 'selectFrom': setFrom(data);setFromText(data.name);setFromSugs([]);break;
       case 'selectTo': setTo(data);setToText(data.name);setToSugs([]);break;
