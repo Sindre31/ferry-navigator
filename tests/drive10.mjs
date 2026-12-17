@@ -30,8 +30,8 @@ await when(p, 'Ankomst', { time: '17:30' });
 await openTrip(p, '1 ferge ·');
 
 // 3. quay arrival estimate shown on the ferry step
-const quay = await p.locator('text=Ved kai ca.').count();
-console.log('quay arrival estimate:', quay >= 1 ? 'OK "Ved kai ca." shown' : 'FAIL');
+const quay = await p.locator('text=På kaia').count();
+console.log('quay arrival estimate:', quay >= 1 ? 'OK "På kaia" shown' : 'FAIL');
 
 // 4. favorites are from/to only: back → recent row has no via line
 await toSearch(p);

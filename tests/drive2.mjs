@@ -37,9 +37,9 @@ await p.screenshot({ path: SHOT + '/5-alternatives.png' });
 
 // Switch to the no-ferry alternative
 await openTrip(p, 'Uten ferge ·');
-const badge = await p.locator('text=Ingen ferge').count();
 const noFerryTimeline = await p.locator('text=Ferge · Lavik – Oppedal').count();
-console.log('switch to no-ferry:', badge >= 1 && noFerryTimeline === 0 ? 'OK timeline + badge updated' : `FAIL (badge=${badge}, ferrystep=${noFerryTimeline})`);
+const departs = await p.locator('text=Avreise Bergen').count();
+console.log('switch to no-ferry:', departs >= 1 && noFerryTimeline === 0 ? 'OK timeline updated' : `FAIL (depart=${departs}, ferrystep=${noFerryTimeline})`);
 await p.screenshot({ path: SHOT + '/6-no-ferry-selected.png' });
 
 // Switch back

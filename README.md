@@ -16,6 +16,7 @@ Norsk fergeplanlegger for bilturer. Skriv inn hvor du skal — appen finner rute
   - **Ankomst kl.** — baklengs-planlegging: seneste avreise som gir ankomst i tide
 - **Rutealternativer** — ferge vs. kjøre rundt når begge er realistiske, som trykkbare kort og linjer på kartet. Parallelle fergekorridorer (f.eks. E39 over Anda–Lote) hentes fram ved å prøve ruter via fergekaiene i korridoren, og alternativer skilles på geografi — ikke på reisetid — så to ulike veier som tar like lang tid ikke slås sammen. Bare reelle valg vises: alternativer som tar mye lengre tid enn det beste filtreres bort
 - **Velg avgang** — de neste fergeavgangene vises som chips i tidslinjen; velg en annen og hele planen regnes om
+- **Enkel reiseside** — avreise, ankomst og en kort tidslinje («På kaia 11:30 · 20 min overfart»). Kartet viser ruta uten tidsbobler og kan åpnes i **fullskjerm** (knappen øverst til høyre)
 - **Rutetabell neste døgn** — fungerer over midnatt, morgendagens avganger merket «I MORGEN»
 - **Neste ferge** — søk opp en fergekai og se neste avganger med nedtelling, uten å planlegge rute
 - **Via-punkt**, **min posisjon** (GPS), **favoritter og nylige søk**, **delbare lenker** (hele ruten i URL-en)

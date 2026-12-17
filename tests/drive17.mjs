@@ -21,32 +21,25 @@ await p.locator('text=Ålesund, Møre og Romsdal').first().click();
 // open the coastal 2-ferry route (varying connections)
 await openTrip(p, '2 ferger ·');
 
-// open best times
-await p.locator('text=☀ Beste avreisetider').click();
-await p.waitForSelector('text=korresponderer best', { timeout: 5000 });
-const rows = await p.$$eval('span', els => {
-  const best = els.filter(e => e.textContent === 'BEST').length;
-  return best;
-});
-const totalRows = await p.$$eval('div', els => els.filter(e => e.style.justifyContent === 'space-between' && e.style.cursor === 'pointer' && /\d\d:\d\d/.test(e.textContent) && e.textContent.includes('→')).length);
-console.log('best-times panel:', totalRows, 'rows,', rows, 'marked BEST', totalRows > 2 && rows >= 1 && rows < totalRows ? '→ OK varying totals' : '→ FAIL');
-await p.screenshot({ path: SHOT + '/25-best-times.png' });
+// the trip page is kept simple: no km/ferry/buffer chips, no best-times panel
+const best = await p.locator('text=Beste avreisetider').count();
+console.log('no best-times panel:', best === 0 ? 'OK' : 'FAIL');
+const chips = await p.locator('text=/^\\d+ min buffer$/').count();
+console.log('no chip row:', chips === 0 ? 'OK' : 'FAIL ' + chips);
+const quay = await p.locator('text=/^På kaia \\d\\d:\\d\\d · \\d+ min overfart$/').count();
+console.log('short ferry line:', quay >= 1 ? 'OK "På kaia hh:mm · n min overfart"' : 'FAIL');
 
-// click a BEST row → leaveBy jumps to that time
-const getLeave = () => p.$$eval('div', els => els.find(e => e.style.fontSize === '46px').textContent);
-const before = await getLeave();
-const bestLeave = await p.$$eval('div', els => {
-  const row = els.find(e => e.style.justifyContent === 'space-between' && e.style.cursor === 'pointer' && [...e.querySelectorAll('span')].some(s => s.textContent === 'BEST'));
-  const t = row.querySelector('span').textContent;
-  row.click();
-  return t;
-});
-await p.waitForTimeout(400);
-const after = await getLeave();
-// depart-at mode never moves the departure earlier than the time you asked for,
-// so an early best-row is clamped back to 10:00
-const want = bestLeave < '10:00' ? '10:00' : bestLeave;
-console.log('pick BEST row:', before, '→', after, after === want ? 'OK leaveBy = ' + want : `FAIL (expected ${want})`);
+// map in full screen and back
+await p.locator('[data-mapfull=open]').first().click();
+await p.waitForSelector('[data-fullmap]', { timeout: 5000 });
+const box = await p.locator('[data-fullmap]').boundingBox();
+console.log('full-screen map:', box && box.width === 390 && box.height === 900 ? 'OK covers the screen' : 'FAIL ' + JSON.stringify(box));
+const start = await p.locator('[data-fullmap] >> text=Start').count();
+console.log('start from the full map:', start === 1 ? 'OK' : 'FAIL');
+await p.locator('[data-mapfull=close]').click();
+await p.waitForTimeout(200);
+console.log('close full map:', (await p.locator('[data-fullmap]').count()) === 0 && (await p.locator('[data-back]').count()) === 1 ? 'OK back on the trip' : 'FAIL');
+await p.screenshot({ path: SHOT + '/25-trip.png' });
 
 await ctx.close(); await browser.close();
 console.log(errors.length ? 'PAGE ERRORS:\n' + errors.join('\n') : 'no page errors');

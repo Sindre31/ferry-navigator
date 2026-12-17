@@ -17,16 +17,16 @@ await inputs.nth(1).fill('Ålesund');
 await p.locator('text=Ålesund, Møre og Romsdal').first().click();
 await search(p);
 
-const badgesBefore = await p.evaluate(() => (window.__badges || []).filter(h => h.includes('border-radius:20px')).slice(-3));
+// the map carries no time badges any more — the sheet holds the times
+const timeBadges = await p.evaluate(() => (window.__badges || []).filter(h => h.includes('border-radius:20px')).length);
+console.log('no time badges on the map:', timeBadges === 0 ? 'OK' : 'FAIL ' + timeBadges);
+const arrival = () => p.evaluate(() => [...document.querySelectorAll('span,div')].map(e => e.textContent).find(t => /^ankomst \d\d:\d\d/.test(t)));
+const before = await arrival();
 // pick a later ferry departure (2nd chip)
 await p.$$eval('div', els => { const c = els.filter(e => e.children.length === 0 && /^\d\d:\d\d( \+1)?$/.test(e.textContent) && e.style.cursor === 'pointer' && e.style.fontSize === '12px'); c[1].click(); });
 await p.waitForTimeout(500);
-const badgesAfter = await p.evaluate(() => (window.__badges || []).filter(h => h.includes('border-radius:20px')).slice(-3));
-const ACC = '#0A9C93'; // light theme accent (app default)
-const selBefore = badgesBefore.find(b => b.includes('background:' + ACC));
-const selAfter = badgesAfter.find(b => b.includes('background:' + ACC));
-const t = h => (h.match(/>([^<]+)<\/div>$/) || [])[1];
-console.log('selected badge before:', t(selBefore || ''), '| after:', t(selAfter || ''));
-console.log('map badge updates on ferry change:', selBefore && selAfter && t(selBefore) !== t(selAfter) ? 'OK' : 'FAIL');
+const after = await arrival();
+console.log('arrival before:', before, '| after:', after);
+console.log('sheet updates on ferry change:', before && after && before !== after ? 'OK' : 'FAIL');
 await ctx.close(); await browser.close();
 console.log(errors.length ? 'PAGE ERRORS:\n' + errors.join('\n') : 'no page errors');

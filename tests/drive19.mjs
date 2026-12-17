@@ -40,7 +40,7 @@ await openTrip(p, 0);
 console.log('restored results screen: OK');
 
 // 3. reroute in navigation: go far off route twice
-await p.locator('text=▶ Start').click();
+await p.locator('[data-start]').click();
 await p.waitForSelector('text=til fergekaia', { timeout: 10000 });
 await ctx.setGeolocation({ latitude: 60.90, longitude: 7.00 });
 await p.waitForTimeout(1300);
