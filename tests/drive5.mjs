@@ -24,15 +24,9 @@ const nowBtn = await p.locator('div:text-is("Nå")').count();
 console.log('depart-at mode:', timeFields === 1 && nowBtn === 2 ? 'OK time field + Nå button' : 'FAIL');
 await p.locator('div:text-is("Ankomst")').click(); // back to arrive mode for the rest
 
-// 2. Language toggle → EN
-await p.locator('div:text-is("EN")').first().click();
-await p.waitForSelector('text=Where to?', { timeout: 5000 });
-const enTab = await p.locator('div:text-is("Travel")').count();
-console.log('language EN:', enTab === 1 ? 'OK "Where to?"/"Travel"' : 'FAIL');
-await p.screenshot({ path: SHOT + '/13-english.png' });
-await p.locator('div:text-is("NO")').first().click();
-await p.waitForSelector('text=Hvor skal du?', { timeout: 5000 });
-console.log('language back to NO: OK');
+// 2. Norwegian only: no language or theme switch anywhere
+const toggles = await p.locator('div:text-is("EN"), div:text-is("NO"), div:text-is("🌙")').count();
+console.log('no language/theme switch:', toggles === 0 ? 'OK' : 'FAIL ' + toggles);
 
 // 3. Plan a route (Norwegian)
 const inputs = p.locator('input[type=text]');

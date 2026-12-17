@@ -20,10 +20,9 @@ Norsk fergeplanlegger for bilturer. Skriv inn hvor du skal — appen finner rute
 - **Neste ferge** — søk opp en fergekai og se neste avganger med nedtelling, uten å planlegge rute
 - **Prisestimat** — AutoPASS-basert estimat per kryssing, justert for kjøretøytype (bil / el-bil / MC / over 6 m)
 - **Via-punkt**, **min posisjon** (GPS), **favoritter og nylige søk**, **delbare lenker** (hele ruten i URL-en)
-- **Tilpasset skjermen** — fullskjerm på mobil, sentrert kolonne på iPad, og i nettleser på PC et to-delt oppsett med panel til venstre og stort kart til høyre
+- **Laget for mobil og iPad** — fullskjerm på mobil (også liggende), og på iPad (begge veier) og PC liste til venstre og stort kart til høyre
 - **Installerbar PWA** — legg til på hjemskjerm, med offline-fallback via service worker
-- **Norsk og engelsk** UI (NO/EN-bryter, huskes)
-- **Lys modus som standard**, mørk modus ett trykk unna (☀️/🌙-bryteren, huskes)
+- Bare norsk og lyst tema — ingen innstillinger å forholde seg til
 - **Feillogg på enheten** — de 20 siste feilene listes nederst på plan-skjermen (bare når noe faktisk har feilet) og kan kopieres inn i en feilmelding
 
 ## Datakilder
@@ -34,14 +33,14 @@ Norsk fergeplanlegger for bilturer. Skriv inn hvor du skal — appen finner rute
 | [TomTom Routing](https://developer.tomtom.com/routing-api/documentation/tomtom-maps/v1/calculate-route) *(valgfritt)* | Primær bilruting **med trafikk**: kjøretiden regnes for tidspunktet turen faktisk starter (historisk trafikk fram i tid, sanntid for «Nå») — aktiveres med `TOMTOM_KEY` på Vercel |
 | [Google Maps Directions](https://developers.google.com/maps/documentation/javascript/directions) *(valgfritt)* | Bilruting med alternativer og fergedeteksjon når TomTom ikke er satt opp — aktiveres med API-nøkkel |
 | [OSRM](http://project-osrm.org/) (demoserver) | Bilruting (siste reserve, uten trafikk) |
-| [TomTom Maps](https://developer.tomtom.com/map-display-api/documentation/product-information/introduction) + [Traffic](https://developer.tomtom.com/traffic-api/documentation/product-information/introduction) *(valgfritt)* | Kart (lyst/mørkt etter tema) med trafikkflyt live oppå — aktiveres med `TOMTOM_MAP_KEY` på Vercel |
+| [TomTom Maps](https://developer.tomtom.com/map-display-api/documentation/product-information/introduction) + [Traffic](https://developer.tomtom.com/traffic-api/documentation/product-information/introduction) *(valgfritt)* | Kart med trafikkflyt live oppå — aktiveres med `TOMTOM_MAP_KEY` på Vercel |
 | [CartoDB](https://carto.com/) + [Leaflet](https://leafletjs.com/) | Kartfliser uten TomTom-nøkkel, og kartvisning |
 
 Rutingen prøves i rekkefølgen **TomTom → Google → OSRM**.
 
 **TomTom** går via `api/route.js`, en serverless-funksjon som holder nøkkelen på serveren og svarer i samme format som OSRM. Sett den opp slik: lag en gratis nøkkel på [developer.tomtom.com](https://developer.tomtom.com/), legg den inn som miljøvariabelen `TOMTOM_KEY` i Vercel-prosjektet (Settings → Environment Variables) og deploy på nytt. Appen sender med avreisetidspunktet (`Kl.`), ankomsttidspunktet (`Ankomst kl.`) eller «nå» (`Nå`, `Innen kl.`), så kjøretiden tar hensyn til rushtid. Uten nøkkel svarer funksjonen 503, og appen går rett videre til Google/OSRM resten av økten. Et søk bruker 2–8 TomTom-kall (hovedrute, ferjefri rute, eventuelt bom-/motorveifrie ruter og omveier via fergekaier) — sjekk at det passer med gratiskvoten.
 
-**Kartet** bruker TomTom (lys/mørk stil og trafikkflyt live) når `api/config.js` gir ut en kartnøkkel fra miljøvariabelen `TOMTOM_MAP_KEY`, ellers CARTO. Kartfliser hentes rett fra nettleseren, så denne nøkkelen *er* synlig for brukerne — bruk derfor en egen nøkkel, ikke `TOMTOM_KEY`, og begrens den til appens domene hvis TomTom-kontoen tillater det. Den ligger ikke i repoet (som er offentlig) og kan byttes i Vercel uten kodeendring. Nøkkelen huskes på enheten, så kartet vises med TomTom også offline og uten et ekstra hopp ved neste besøk. Flisene er 512 px (en fjerdedel så mange forespørsler som 256 px), men kart + trafikk teller begge mot TomTom-kvoten.
+**Kartet** bruker TomTom (lys stil og trafikkflyt live) når `api/config.js` gir ut en kartnøkkel fra miljøvariabelen `TOMTOM_MAP_KEY`, ellers CARTO. Kartfliser hentes rett fra nettleseren, så denne nøkkelen *er* synlig for brukerne — bruk derfor en egen nøkkel, ikke `TOMTOM_KEY`, og begrens den til appens domene hvis TomTom-kontoen tillater det. Den ligger ikke i repoet (som er offentlig) og kan byttes i Vercel uten kodeendring. Nøkkelen huskes på enheten, så kartet vises med TomTom også offline og uten et ekstra hopp ved neste besøk. Flisene er 512 px (en fjerdedel så mange forespørsler som 256 px), men kart + trafikk teller begge mot TomTom-kvoten.
 
 Øvrige kall gjøres direkte fra nettleseren. Kall som flere rutealternativer deler (fergekai-oppslag, rutetider, kaier i korridoren) caches i økten, og rutegeometri hentes som kodet polylinje, så ett søk Bergen–Ålesund koster 33 forespørsler / 1,6 MB i stedet for 54 / 5,2 MB — et nytt søk på samme tur koster 8. Google-ruting aktiveres med en API-nøkkel (Maps JavaScript API + Directions API): åpne appen én gang med `?gkey=DIN_NØKKEL` (lagres lokalt i nettleseren), eller sett `GOOGLE_KEY_DEFAULT` i `index.html` for alle brukere. Husk å begrense nøkkelen til appens domene i Google Cloud Console. Uten nøkkel brukes OSRM.
 

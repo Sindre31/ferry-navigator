@@ -39,17 +39,30 @@ console.log('tight/late marking after earlier pick:', tight >= 1 ? 'OK tight sho
 await p.screenshot({ path: SHOT + '/23-tight.png' });
 await ctx.close();
 
-// iPad layout
-const ctx2 = await browser.newContext({ viewport: { width: 820, height: 1180 } });
-const p2 = await ctx2.newPage();
-await p2.goto('http://127.0.0.1:8741/index.html', { waitUntil: 'domcontentloaded' });
-await p2.waitForSelector('input[type=text]');
-const dims = await p2.evaluate(() => {
-  const el = document.querySelector('#root > div > div');
-  const r = el.getBoundingClientRect();
-  return { w: r.width, h: r.height };
-});
-console.log('iPad layout:', JSON.stringify(dims), dims.w === 560 && dims.h === 1180 ? 'OK full-height 560px column' : 'FAIL');
-await p2.screenshot({ path: SHOT + '/24-ipad.png' });
-await ctx2.close(); await browser.close();
+// iPad either way up: list and map side by side, edge to edge.
+// A phone turned sideways keeps one full-width column.
+async function layout(width, height) {
+  const c = await browser.newContext({ viewport: { width, height }, hasTouch: true });
+  const pg = await c.newPage();
+  pg.on('pageerror', e => errors.push(e.message));
+  await pg.goto('http://127.0.0.1:8741/index.html', { waitUntil: 'domcontentloaded' });
+  await pg.waitForSelector('input[type=text]');
+  const r = await pg.evaluate(() => {
+    const win = document.querySelector('#root > div > div');
+    const panes = [...win.firstElementChild.children].map(e => Math.round(e.getBoundingClientRect().width));
+    const b = win.getBoundingClientRect();
+    return { w: Math.round(b.width), h: Math.round(b.height), panes, scrollX: document.documentElement.scrollWidth > innerWidth };
+  });
+  if (width === 820) await pg.screenshot({ path: SHOT + '/24-ipad.png' });
+  await c.close();
+  return r;
+}
+for (const [name, w, hgt] of [['iPad portrait', 820, 1180], ['iPad landscape', 1180, 820], ['iPad mini portrait', 744, 1133]]) {
+  const r = await layout(w, hgt);
+  const two = r.w === w && r.h === hgt && r.panes.length >= 2 && r.panes[0] >= 360 && r.panes[0] <= 440 && r.panes[1] >= 300 && !r.scrollX;
+  console.log(name + ':', JSON.stringify(r), two ? 'OK list + map' : 'FAIL');
+}
+const ph = await layout(844, 390);
+console.log('phone sideways:', JSON.stringify(ph), ph.w === 844 && !ph.scrollX && ph.panes.length >= 1 ? 'OK one full-width column' : 'FAIL');
+await browser.close();
 console.log(errors.length ? 'PAGE ERRORS:\n' + errors.join('\n') : 'no page errors');

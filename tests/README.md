@@ -25,7 +25,7 @@ Testene forventer `index.html` med:
 | drive.mjs | Mobil fullskjerm, planlegging, deling, delt lenke, SW |
 | drive2 | Rutealternativer, bytte, fergenavn A–B |
 | drive4 | Min posisjon, via-punkt, pris, avvik, favoritter |
-| drive5 | Avreisemodus, EN/NO, avgangschips, neste ferge |
+| drive5 | Avreisemodus, ingen språk-/temabryter, avgangschips, neste ferge |
 | drive6 | Velg avgang frem/tilbake |
 | drive7 | Kjøretøytype-pris (velger i resultatfoten) |
 | drive8 | Slider fjernet, tidsinput, favoritter-persistens |
@@ -36,15 +36,15 @@ Testene forventer `index.html` med:
 | drive13 | Karttid oppdateres ved fergebytte |
 | drive14 | Navigasjonsmodus (GPS-simulering) |
 | drive15 | Ferge 1 flytter avreise; ferge 2 varsler |
-| drive16 | Avreise kl. er presis, meny, iPad-oppsett |
+| drive16 | Avreise kl. er presis, meny, iPad stående/liggende/mini + mobil liggende |
 | drive17 | Beste avreisetider |
-| drive18 | Lys modus (standard) + bytte til mørk |
+| drive18 | Lyse farger |
 | drive19 | Auto-oppdatering, omruting, live fartøy, offline-plan |
 | drive20 | Tidsmodus: Nå / Innen / Kl. / Ankomst |
 | drive21 | Avvist Google-nøkkel: fallback til OSRM + melding |
 | drive22 | Feillogg: fangst, visning, kopiering, tømming, sending til /api/log |
 | drive23 | TomTom-ruting: brukes først, får avreise-/ankomsttid, reserve uten nøkkel og ved feil |
-| drive24 | TomTom-kart + trafikklag: nøkkel fra /api/config, huskes, mørk stil, tilbake til CARTO uten nøkkel |
+| drive24 | TomTom-kart + trafikklag: nøkkel fra /api/config, huskes, alltid lys stil, tilbake til CARTO uten nøkkel |
 | apilog | `api/log.js` uten nettleser: gyldige og ugyldige kall, avkorting, død webhook |
 | apiroute | `api/route.js` uten nettleser: validering, nøkkel på serveren, TomTom → OSRM-format, feilkoder |
 

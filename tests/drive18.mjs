@@ -18,15 +18,13 @@ const bg1 = await p.evaluate(() => getComputedStyle(document.body).backgroundCol
 const txt = await p.evaluate(() => getComputedStyle([...document.querySelectorAll('div')].find(e => e.textContent === 'Hvor skal du?')).color);
 console.log('default light bg:', bg1, '| heading', txt, bg1 === 'rgb(233, 237, 242)' && txt === 'rgb(23, 34, 43)' ? 'OK' : 'FAIL');
 
-// toggle to dark and back to light
-await p.locator('[title="Tema"]').click();
-await p.waitForTimeout(300);
-const bgDark = await p.evaluate(() => getComputedStyle(document.body).backgroundColor);
-console.log('toggled dark bg:', bgDark, bgDark === 'rgb(5, 7, 10)' ? 'OK' : 'FAIL');
-await p.locator('[title="Tema"]').click();
-await p.waitForTimeout(300);
+// no theme switch, and an old dark choice left on the device is ignored
+console.log('no theme switch:', (await p.locator('[title="Tema"]').count()) === 0 ? 'OK' : 'FAIL');
+await p.evaluate(() => localStorage.setItem('fn_theme', 'dark'));
+await p.reload({ waitUntil: 'domcontentloaded' });
+await p.waitForSelector('input[type=text]');
 const bg2 = await p.evaluate(() => getComputedStyle(document.body).backgroundColor);
-console.log('back to light:', bg2, bg2 === 'rgb(233, 237, 242)' ? 'OK' : 'FAIL');
+console.log('old dark setting ignored:', bg2 === 'rgb(233, 237, 242)' ? 'OK' : 'FAIL ' + bg2);
 await p.screenshot({ path: SHOT + '/26-light-plan.png' });
 
 // plan a route in light mode
@@ -39,18 +37,6 @@ await p.locator('text=Ålesund, Møre og Romsdal').first().click();
 await search(p);
 await p.screenshot({ path: SHOT + '/27-light-results.png' });
 console.log('light results screen: OK rendered');
-
-// persists after reload
-await p.reload({ waitUntil: 'domcontentloaded' });
-await p.waitForSelector('input[type=text]');
-const bg3 = await p.evaluate(() => getComputedStyle(document.body).backgroundColor);
-console.log('light persists:', bg3 === 'rgb(233, 237, 242)' ? 'OK' : 'FAIL ' + bg3);
-
-// back to dark
-await p.locator('[title="Tema"]').click();
-await p.waitForTimeout(300);
-const bg4 = await p.evaluate(() => getComputedStyle(document.body).backgroundColor);
-console.log('toggle back to dark:', bg4 === 'rgb(5, 7, 10)' ? 'OK' : 'FAIL');
 
 await ctx.close(); await browser.close();
 console.log(errors.length ? 'PAGE ERRORS:\n' + errors.join('\n') : 'no page errors');

@@ -185,8 +185,10 @@ module.exports = async (req, res) => {
   for (const e of ['travelTime', 'distance']) p.append('extendedRouteRepresentation', e);
   if (alt) p.set('maxAlternatives', String(alt));
   if (avoid) p.set('avoid', avoid);
-  if (arriveAt) p.set('arriveAt', arriveAt);
-  else p.set('departAt', departAt || 'now');
+  // TomTom rejects a time without seconds ("Invalid departure time value")
+  const sec = t => t.length === 16 ? t + ':00' : t;
+  if (arriveAt) p.set('arriveAt', sec(arriveAt));
+  else p.set('departAt', departAt && departAt !== 'now' ? sec(departAt) : 'now');
 
   let r, body;
   try {

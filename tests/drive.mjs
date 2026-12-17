@@ -69,7 +69,7 @@ const layout = await d.evaluate(() => {
   return { win: win ? Math.round(win.getBoundingClientRect().width) : 0, panes };
 });
 // browser mode: control panel on the left, map filling the rest
-const twoPane = layout.win === 1280 && layout.panes[0] === 440 && layout.panes[1] === 840;
+const twoPane = layout.win === 1280 && layout.panes[0] === 440 && layout.panes[1] === 840; // panel caps at 440 px
 console.log('desktop layout:', JSON.stringify(layout), twoPane ? 'OK panel + map' : 'FAIL');
 await d.screenshot({ path: SHOT + '/4-desktop.png' });
 await dctx.close();

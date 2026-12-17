@@ -79,7 +79,7 @@ ok('only GET', r.code === 405, r.code);
 r = await call('/api/route?locs=60.39,5.32:62.47,6.15&alt=3&departAt=2026-12-18T16:30');
 const q = new URL(lastUrl).searchParams;
 ok('asks TomTom with traffic and the departure time',
-  q.get('traffic') === 'true' && q.get('departAt') === '2026-12-18T16:30' && q.get('maxAlternatives') === '3' &&
+  q.get('traffic') === 'true' && q.get('departAt') === '2026-12-18T16:30:00' && q.get('maxAlternatives') === '3' &&
   q.getAll('sectionType').includes('ferry') && q.getAll('extendedRouteRepresentation').includes('travelTime'), lastUrl);
 ok('key stays on the server', q.get('key') === 'test-key' && !JSON.stringify(r.body).includes('test-key'));
 ok('never cached', r.headers['Cache-Control'] === 'no-store');
@@ -87,7 +87,7 @@ await call('/api/route?locs=60.39,5.32:62.47,6.15');
 ok('defaults to leaving now', new URL(lastUrl).searchParams.get('departAt') === 'now');
 await call('/api/route?locs=60.39,5.32:62.47,6.15&arriveAt=2026-12-18T12:00');
 const qa = new URL(lastUrl).searchParams;
-ok('arrive-by is passed as arriveAt', qa.get('arriveAt') === '2026-12-18T12:00' && !qa.has('departAt'));
+ok('arrive-by is passed as arriveAt', qa.get('arriveAt') === '2026-12-18T12:00:00' && !qa.has('departAt'));
 
 // 4. the answer has the app's OSRM shape
 const rt = r.body.routes[0];
