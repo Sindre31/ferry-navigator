@@ -6,15 +6,15 @@ Norsk fergeplanlegger for bilturer. Skriv inn hvor du skal — appen finner rute
 
 ## Funksjoner
 
-- **Enkel som Ruter** — skriv bare hvor du skal: Fra er «Min posisjon» som standard, og reiseforslagene kommer rett under, uten søkeknapp. Hvert forslag viser avreise – ankomst, reisetid og etappene som en rad: 🚗 kjøring › ⛴ fergesamband med avgangstid › 🚗 kjøring, pluss «Dra om 12 min» og eventuelle avvik. Én knapp («Dra nå ▾») styrer tid og tid på kaia. Fanene er **Reise** og **Avganger**; under Avganger ligger fergene på reisen din ett trykk unna
+- **Enkel som en reiseplanlegger** — bare navigasjon, med ferger. Ingen faner: skriv hvor du skal i den mørke toppen (Fra er «Min posisjon» som standard), og reiseforslagene kommer rett under, uten søkeknapp. Hvert forslag viser avreise – ankomst, reisetid, etappene som merker (bil › ⛴ fergesamband med avgangstid › bil), en stripe med hver etappe i riktig lengde, «Dra om 12 min» og eventuelle avvik. Én knapp («Dra nå ▾») styrer tid og tid på kaia
+- **Kartet først** — et trykk på et reiseforslag viser ruta på kart over hele skjermen, med et kort ark nederst: avreise, ankomst, etappene og **Start navigasjon**. Dra arket opp (eller trykk «Se detaljer») for hele etappelista: tidskolonne, linje i farger (grå vei, blå overfart), avgangsvalg og «Rutetider» per ferge
 - **Alle ferger i Norge** — fergekryssinger oppdages automatisk fra rutedata (OpenStreetMap), ingen hardkodet sambandsliste
 - **Sanntids rutetider** fra Entur, inkludert driftsavvik og innstilte avganger
 - **Tre tidsmodus** — Nå, Avreise (du drar presis på klokkeslettet) og Ankomst (seneste avreise som gir ankomst i tide). «Innen kl.» og via-punkt finnes fortsatt for delte lenker, men ikke på skjermen
 - **Rutealternativer** — ferge vs. kjøre rundt når begge er realistiske, som trykkbare kort og linjer på kartet. Parallelle fergekorridorer (f.eks. E39 over Anda–Lote) hentes fram ved å prøve ruter via fergekaiene i korridoren, og alternativer skilles på geografi — ikke på reisetid — så to ulike veier som tar like lang tid ikke slås sammen. Bare reelle valg vises: alternativer som tar mye lengre tid enn det beste filtreres bort
-- **Velg avgang** — de neste fergeavgangene vises som chips i tidslinjen; velg en annen og hele planen regnes om
-- **Enkel reiseside** — avreise, ankomst og en kort tidslinje («På kaia 11:30 · 20 min overfart»). Kartet viser ruta uten tidsbobler og kan åpnes i **fullskjerm** (knappen øverst til høyre)
-- **Rutetabell neste døgn** — fungerer over midnatt, morgendagens avganger merket «I MORGEN»
-- **Neste ferge** — søk opp en fergekai og se neste avganger med nedtelling, uten å planlegge rute
+- **Velg avgang** — de neste fergeavgangene vises som knapper under hver fergeetappe; velg en annen og hele planen regnes om
+- **Rene kart** — ruta uten tidsbobler; fullskjermknappen øverst til høyre skjuler arket helt
+- **Rutetabell neste døgn** — fra «Rutetider» på fergeetappen; fungerer over midnatt, morgendagens avganger merket «I MORGEN»
 - **Min posisjon** (GPS), **favoritter og nylige søk**, **delbare lenker** (hele ruten i URL-en)
 - **Laget for mobil og iPad** — fullskjerm på mobil (også liggende), og på iPad (begge veier) og PC liste til venstre og stort kart til høyre
 - **Installerbar PWA** — legg til på hjemskjerm, med offline-fallback via service worker
@@ -54,7 +54,7 @@ Forespørsels-URL-er kortes ned til vert + sti før logging, siden de inneholder
 
 ## Teknisk
 
-Hele appen er **én HTML-fil** (`index.html`): React 18 (UMD fra CDN, `React.createElement`, ingen byggesteg), Leaflet 1.9 og håndskrevet CSS. I tillegg:
+Hele appen er **én HTML-fil** (`index.html`): React 18 (UMD fra CDN, `React.createElement`, ingen byggesteg), Leaflet 1.9, håndskrevet CSS og én skrift (DM Sans). I tillegg:
 
 - `manifest.json` + `icons/` — PWA-manifest og app-ikoner
 - `sw.js` — service worker (network-first, offline-fallback)

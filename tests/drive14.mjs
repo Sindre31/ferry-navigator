@@ -49,7 +49,7 @@ await p.screenshot({ path: SHOT + '/21-nav-arrived.png' });
 
 // 4. exit nav → back to results
 await p.locator('div:text-is("✕")').click();
-await p.waitForFunction(() => [...document.querySelectorAll('div')].some(e => e.style.fontSize === '46px'), null, { timeout: 5000 });
+await p.waitForFunction(() => !!document.querySelector('[data-leave]'), null, { timeout: 5000 });
 console.log('exit nav: OK back to results');
 
 await ctx.close(); await browser.close();

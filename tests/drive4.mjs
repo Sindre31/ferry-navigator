@@ -46,7 +46,7 @@ const clip = await p.evaluate(() => navigator.clipboard.readText());
 console.log('share url:', clip.includes('fra_p=') && clip.includes('til_p=') && !clip.includes('via=') ? 'OK' : 'FAIL', '|', decodeURIComponent(clip.split('?')[1].slice(0, 80)) + '…');
 
 // 6. Timetable: cancelled + alert box
-await p.locator('text=Rutetider').click();
+await p.locator('text=Rutetider').first().click();
 await p.waitForSelector('text=Kryssing', { timeout: 5000 });
 const cancelled = await p.locator('text=INNSTILT').count();
 const ttAlert = await p.locator('text=Redusert kapasitet').count();
@@ -55,7 +55,7 @@ await p.screenshot({ path: SHOT + '/11-timetable-cancelled.png' });
 
 // 7. Recents: back to plan, row should exist (from/to only); toggle favorite
 await p.locator('div:text-is("‹")').first().click(); // timetable → results
-await p.waitForFunction(() => [...document.querySelectorAll('div')].some(e => e.style.fontSize === '46px'), null, { timeout: 5000 });
+await p.waitForFunction(() => !!document.querySelector('[data-leave]'), null, { timeout: 5000 });
 await toSearch(p); // back to the search screen
 // the trip list shows while from/to are filled; clear "to" to see recents
 await p.locator('input[type=text]').nth(1).fill('');

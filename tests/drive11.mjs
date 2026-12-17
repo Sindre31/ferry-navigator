@@ -29,8 +29,8 @@ console.log('google alternatives:', one >= 1 && two >= 1 && none >= 1 ? 'OK inla
 
 // pick the coastal 2-ferry alternative → timeline has two ferry steps
 await openTrip(p, '2 ferger ·');
-const f1 = await p.locator('text=Ferge · Lavik – Oppedal').count();
-const f2 = await p.locator('text=Ferge · Oppedal – Lavik').count();
+const f1 = await p.locator('[data-ferryleg="Lavik – Oppedal"]').count();
+const f2 = await p.locator('[data-ferryleg="Oppedal – Lavik"]').count();
 console.log('coastal timeline:', f1 >= 1 && f2 >= 1 ? 'OK two distinct ferry steps' : `FAIL f1=${f1} f2=${f2}`);
 await p.screenshot({ path: SHOT + '/18-google-coastal.png' });
 

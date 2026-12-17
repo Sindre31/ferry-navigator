@@ -26,7 +26,7 @@ await p.locator('text=Ålesund, Møre og Romsdal').first().click();
 await search(p);
 
 // 1. the trip still plans — OSRM takes over
-await p.waitForFunction(() => [...document.querySelectorAll('div')].some(e => e.style.fontSize === '46px'), null, { timeout: 15000 });
+await p.waitForFunction(() => !!document.querySelector('[data-leave]'), null, { timeout: 15000 });
 console.log('fallback still plans the trip: OK');
 
 // 2. the plan screen explains why routing changed

@@ -11,7 +11,7 @@ await p.reload({ waitUntil: 'domcontentloaded' });
 await p.waitForSelector('input[type=text]');
 
 const big = () => p.evaluate(() => {
-  const el = [...document.querySelectorAll('div')].find(e => e.style.fontSize === '46px');
+  const el = document.querySelector('[data-leave]');
   return el ? el.textContent : null;
 });
 const arrival = () => p.evaluate(() => {
@@ -27,7 +27,7 @@ const nowMin = await p.evaluate(() => {
 
 async function plan(){
   await search(p);
-  await p.waitForFunction(() => [...document.querySelectorAll('div')].some(e => e.style.fontSize === '46px'), null, { timeout: 15000 });
+  await p.waitForFunction(() => !!document.querySelector('[data-leave]'), null, { timeout: 15000 });
   await p.waitForTimeout(200);
 }
 const backToPlan = () => toSearch(p);

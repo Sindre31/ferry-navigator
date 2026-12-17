@@ -14,13 +14,13 @@ await p.locator('text=Bergen, Vestland').first().click();
 await inputs.nth(1).fill('Ålesund');
 await p.locator('text=Ålesund, Møre og Romsdal').first().click();
 await search(p);
-await p.waitForFunction(() => [...document.querySelectorAll('div')].some(e => e.style.fontSize === '46px'), null, { timeout: 10000 });
+await p.waitForFunction(() => !!document.querySelector('[data-leave]'), null, { timeout: 10000 });
 
 // the chip you are booked on is the one filled in ferry blue
-const getChips = () => p.$$eval('div', els => els.filter(e => e.children.length === 0 && /^\d\d:\d\d( \+1)?$/.test(e.textContent) && e.style.cursor === 'pointer' && e.style.fontSize === '12px')
-  .map(e => ({ t: e.textContent, sel: /55, ?194, ?240/.test(e.style.background) })));
-const getLeave = () => p.$$eval('div', els => els.find(e => e.style.fontSize === '46px').textContent);
-const clickChip = i => p.$$eval('div', (els, i) => { els.filter(e => e.children.length === 0 && /^\d\d:\d\d( \+1)?$/.test(e.textContent) && e.style.cursor === 'pointer' && e.style.fontSize === '12px')[i].click(); }, i);
+const getChips = () => p.$$eval('div', els => els.filter(e => e.hasAttribute('data-dep'))
+  .map(e => ({ t: e.textContent, sel: e.dataset.sel === '1' })));
+const getLeave = () => p.locator('[data-leave]').first().textContent();
+const clickChip = i => p.$$eval('div', (els, i) => { els.filter(e => e.hasAttribute('data-dep'))[i].click(); }, i);
 const toMin = s2 => +s2.slice(0, 2) * 60 + +s2.slice(3, 5);
 
 const chips0 = await getChips(), leave0 = await getLeave();

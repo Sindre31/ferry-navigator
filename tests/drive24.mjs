@@ -22,7 +22,7 @@ async function load(mapcfg, theme) {
     localStorage.setItem('fn_theme', t);
   }, [mapcfg, theme]);
   await p.goto(LINK, { waitUntil: 'domcontentloaded' });
-  await p.waitForFunction(() => [...document.querySelectorAll('div')].some(e => e.style.fontSize === '46px'), null, { timeout: 15000 });
+  await p.waitForFunction(() => !!document.querySelector('[data-leave]'), null, { timeout: 15000 });
   await p.waitForTimeout(300);
   return p.evaluate(() => {
     const t = window.__tiles || [];

@@ -40,7 +40,7 @@ async function open(url, handlerSrc) {
   const p = await ctx.newPage();
   p.on('pageerror', e => errors.push(e.message));
   await p.goto(url, { waitUntil: 'domcontentloaded' });
-  await p.waitForFunction(() => [...document.querySelectorAll('div')].some(e => e.style.fontSize === '46px'), null, { timeout: 15000 });
+  await p.waitForFunction(() => !!document.querySelector('[data-leave]'), null, { timeout: 15000 });
   return { ctx, p };
 }
 const firstDrive = p => p.evaluate(() => JSON.parse(localStorage.getItem('fn_plan')).results[0].drives[0].dur);
