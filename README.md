@@ -30,11 +30,16 @@ Norsk fergeplanlegger for bilturer. Skriv inn hvor du skal — appen finner rute
 | Tjeneste | Brukes til |
 |---|---|
 | [Entur](https://developer.entur.org/) | Adressesøk (geocoder), fergetider, avvik og kanselleringer (journey-planner v3) |
-| [Google Maps Directions](https://developers.google.com/maps/documentation/javascript/directions) *(valgfritt)* | Primær bilruting med alternativer og fergedeteksjon — aktiveres med API-nøkkel |
-| [OSRM](http://project-osrm.org/) (demoserver) | Bilruting (fallback uten Google-nøkkel) |
+| [TomTom Routing](https://developer.tomtom.com/routing-api/documentation/tomtom-maps/v1/calculate-route) *(valgfritt)* | Primær bilruting **med trafikk**: kjøretiden regnes for tidspunktet turen faktisk starter (historisk trafikk fram i tid, sanntid for «Nå») — aktiveres med `TOMTOM_KEY` på Vercel |
+| [Google Maps Directions](https://developers.google.com/maps/documentation/javascript/directions) *(valgfritt)* | Bilruting med alternativer og fergedeteksjon når TomTom ikke er satt opp — aktiveres med API-nøkkel |
+| [OSRM](http://project-osrm.org/) (demoserver) | Bilruting (siste reserve, uten trafikk) |
 | [CartoDB](https://carto.com/) + [Leaflet](https://leafletjs.com/) | Kartfliser (lyse/mørke etter tema) og kartvisning |
 
-Alle kall gjøres direkte fra nettleseren — ingen backend. Kall som flere rutealternativer deler (fergekai-oppslag, rutetider, kaier i korridoren) caches i økten, og rutegeometri hentes som kodet polylinje, så ett søk Bergen–Ålesund koster 33 forespørsler / 1,6 MB i stedet for 54 / 5,2 MB — et nytt søk på samme tur koster 8. Google-ruting aktiveres med en API-nøkkel (Maps JavaScript API + Directions API): åpne appen én gang med `?gkey=DIN_NØKKEL` (lagres lokalt i nettleseren), eller sett `GOOGLE_KEY_DEFAULT` i `index.html` for alle brukere. Husk å begrense nøkkelen til appens domene i Google Cloud Console. Uten nøkkel brukes OSRM.
+Rutingen prøves i rekkefølgen **TomTom → Google → OSRM**.
+
+**TomTom** går via `api/route.js`, en serverless-funksjon som holder nøkkelen på serveren og svarer i samme format som OSRM. Sett den opp slik: lag en gratis nøkkel på [developer.tomtom.com](https://developer.tomtom.com/), legg den inn som miljøvariabelen `TOMTOM_KEY` i Vercel-prosjektet (Settings → Environment Variables) og deploy på nytt. Appen sender med avreisetidspunktet (`Kl.`), ankomsttidspunktet (`Ankomst kl.`) eller «nå» (`Nå`, `Innen kl.`), så kjøretiden tar hensyn til rushtid. Uten nøkkel svarer funksjonen 503, og appen går rett videre til Google/OSRM resten av økten. Et søk bruker 2–8 TomTom-kall (hovedrute, ferjefri rute, eventuelt bom-/motorveifrie ruter og omveier via fergekaier) — sjekk at det passer med gratiskvoten.
+
+Øvrige kall gjøres direkte fra nettleseren. Kall som flere rutealternativer deler (fergekai-oppslag, rutetider, kaier i korridoren) caches i økten, og rutegeometri hentes som kodet polylinje, så ett søk Bergen–Ålesund koster 33 forespørsler / 1,6 MB i stedet for 54 / 5,2 MB — et nytt søk på samme tur koster 8. Google-ruting aktiveres med en API-nøkkel (Maps JavaScript API + Directions API): åpne appen én gang med `?gkey=DIN_NØKKEL` (lagres lokalt i nettleseren), eller sett `GOOGLE_KEY_DEFAULT` i `index.html` for alle brukere. Husk å begrense nøkkelen til appens domene i Google Cloud Console. Uten nøkkel brukes OSRM.
 
 Feil lagres på enheten **og** sendes til `/api/log` — en liten serverless-funksjon (`api/log.js`) som skriver én linje til deployments runtime-logg. Den finner du i Vercel: Deployment → Logs, eller `vercel logs <deployment>`. Ingenting lagres i noen database, og Vercel beholder runtime-logger bare en kort periode — sett miljøvariabelen `LOG_WEBHOOK` til en Slack-, Discord- eller webhook.site-URL hvis du vil at de skal overleve lenger.
 
@@ -55,6 +60,7 @@ Hele appen er **én HTML-fil** (`index.html`): React 18 (UMD fra CDN, `React.cre
 - `manifest.json` + `icons/` — PWA-manifest og app-ikoner
 - `sw.js` — service worker (network-first, offline-fallback)
 - `api/log.js` — serverless-funksjon som tar imot feilloggen (Vercel, ingen konfigurasjon)
+- `api/route.js` — TomTom-ruting med trafikk (Vercel, krever `TOMTOM_KEY`)
 - `project/`, `chats/` — original designeksport fra Claude Design (historikk, brukes ikke av appen)
 
 ### Kjøre lokalt
