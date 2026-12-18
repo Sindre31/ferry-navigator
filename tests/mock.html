@@ -49,7 +49,7 @@
   }}};
   const realFetch=window.fetch;
   // Schedules are generated for today/tomorrow in Oslo — pinned dates would
-  // fall outside the app's window and silently degrade to the demo grid
+  // fall outside the app's window and leave the ferries without times
   const pad=n=>String(n).padStart(2,'0');
   const osloDay=off=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Oslo'}).format(new Date(Date.now()+off*86400000));
   const osloOffset=off=>{
@@ -99,6 +99,9 @@
       // stop 2 runs a different (60-min, offset) grid so multi-ferry
       // connection quality varies through the day
       const body=String((opts&&opts.body)||'');
+      (window.__jpBodies=window.__jpBodies||[]).push(body);
+      // a test can make Entur answer with no departures at all
+      if(window.__noDeps)return json({data:{stopPlace:{situations:[],estimatedCalls:[]}}});
       const useAlt=body.includes('NSR:StopPlace:2');
       const list=useAlt
         ?(()=>{const a=[];for(const day of[0,1])for(let t=6*60+10;t<=22*60;t+=60)a.push({expectedDepartureTime:iso(day,Math.floor(t/60),t%60)});return a;})()
