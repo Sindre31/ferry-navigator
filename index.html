@@ -50,7 +50,7 @@ if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.ser
 const {useState,useEffect,useRef}=React;
 const h=React.createElement;
 
-const ACC='var(--acc)',MUT='var(--mut)',PANEL='var(--panel)',DEF_MARGIN=5;
+const ACC='var(--acc)',MUT='var(--mut)',PANEL='var(--panel)',DEF_MARGIN=0;
 
 // Time modes:
 //  now    – leave right away, best route from this minute
@@ -339,7 +339,7 @@ window.addEventListener('error',e=>{
 window.addEventListener('unhandledrejection',e=>logError('promise',e.reason));
 
 // Active plan survives reloads and offline periods (12h shelf life)
-function savePlan(obj){try{localStorage.setItem('fn_plan',JSON.stringify({...obj,ts:Date.now()}));}catch(e){}}
+function savePlan(obj){try{localStorage.setItem('fn_plan',JSON.stringify({...obj,bv:2,ts:Date.now()}));}catch(e){}}
 function loadPlan(){
   try{
     const p=JSON.parse(localStorage.getItem('fn_plan')||'null');
@@ -1942,7 +1942,10 @@ function App(){
         if(saved.date)setDate(saved.date);
         if(saved.mode)setMode(saved.mode);
         if(saved.timeMin!=null)setTimeMin(saved.timeMin);
-        if(saved.margin!=null)setMargin(saved.margin);
+        // the default buffer went from 5 to 0 min: a plan saved under the old
+        // default moves to the new one (re-planned at once — online only, so an
+        // offline plan stays on screen)
+        if(saved.margin!=null)setMargin(saved.bv!==2&&saved.margin===5&&navigator.onLine?DEF_MARGIN:saved.margin);
         if(saved.key)setResultsKey(saved.key);
         // vehicle is a standing preference (fn_vehicle) — a plan saved before
         // the user switched vehicle must not roll it back

@@ -31,7 +31,7 @@ Testene forventer `index.html` med:
 | drive6 | Velg avgang frem/tilbake |
 | drive7 | Ingen pris eller kjøretøyvelger; foten har Del + Start, Rutetider på hver fergeetappe |
 | drive8 | Slider fjernet, tidsinput, favoritter-persistens |
-| drive9 | −5 min buffer |
+| drive9 | −5 min buffer, valgt buffer huskes, gamle planer med 5 min går over til standard 0 |
 | drive10 | Kaiankomst, favoritter fra/til, standardmodus |
 | drive11 | Google-pipeline med kystrute |
 | drive12 | Sortering + rød forsinket ankomst |

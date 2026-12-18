@@ -6,7 +6,7 @@ Norsk fergeplanlegger for bilturer. Skriv inn hvor du skal — appen finner rute
 
 ## Funksjoner
 
-- **Enkel som en reiseplanlegger** — bare navigasjon, med ferger. Ingen faner: skriv hvor du skal i den mørke toppen (Fra er «Min posisjon» som standard, og et tømt Fra-felt går tilbake til den — ingen egen posisjonsknapp), og reiseforslagene kommer rett under, uten søkeknapp. Hvert forslag viser avreise – ankomst, reisetid, etappene som merker (bil › ⛴ fergesamband med avgangstid › bil), en stripe med hver etappe i riktig lengde, «Dra om 12 min» og eventuelle avvik. Én knapp («Dra nå ▾») styrer tid og tid på kaia
+- **Enkel som en reiseplanlegger** — bare navigasjon, med ferger. Ingen faner: skriv hvor du skal i den mørke toppen (Fra er «Min posisjon» som standard, og et tømt Fra-felt går tilbake til den — ingen egen posisjonsknapp), og reiseforslagene kommer rett under, uten søkeknapp. Hvert forslag viser avreise – ankomst, reisetid, etappene som merker (bil › ⛴ fergesamband med avgangstid › bil), en stripe med hver etappe i riktig lengde, «Dra om 12 min» og eventuelle avvik. Én knapp («Dra nå ▾») styrer tid og tid på kaia (standard 0 min — du rekker fergen hvis du er på kaia når den går; velg −5, 5, 10 eller 15)
 - **Kartet først** — et trykk på et reiseforslag viser ruta på kart over hele skjermen, med et kort ark nederst: avreise, ankomst, etappene og **Start navigasjon**. Dra arket opp (eller trykk «Se detaljer») for hele etappelista: tidskolonne, linje i farger (grå vei, blå overfart), avgangsvalg og «Rutetider» per ferge
 - **Alle ferger i Norge** — fergekryssinger oppdages automatisk fra rutedata (OpenStreetMap), ingen hardkodet sambandsliste
 - **Sanntids rutetider** fra Entur, inkludert driftsavvik og innstilte avganger

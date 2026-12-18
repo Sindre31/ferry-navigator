@@ -24,5 +24,18 @@ await search(p);
 await toSearch(p);
 const chip = await p.locator('text=Buffer -5 min').count();
 console.log('planned with -5 buffer:', chip >= 1 ? 'OK' : 'FAIL');
+
+// a chosen buffer is kept with the saved plan
+await p.reload({ waitUntil: 'domcontentloaded' });
+await p.waitForSelector('[data-plan]');
+console.log('chosen buffer kept on reload:', (await p.locator('text=Buffer -5 min').count()) >= 1 ? 'OK' : 'FAIL');
+// a plan saved before the default went from 5 to 0 min moves to 0
+await p.evaluate(() => { const o = JSON.parse(localStorage.getItem('fn_plan')); delete o.bv; o.margin = 5; localStorage.setItem('fn_plan', JSON.stringify(o)); });
+await p.reload({ waitUntil: 'domcontentloaded' });
+await p.waitForSelector('[data-plan]');
+await p.waitForTimeout(300);
+const old5 = await p.locator('text=/Buffer \\d+ min/').count();
+const sel0 = await buffer(p).then(() => p.locator('[data-buffer="0"]').evaluate(el => el.style.background));
+console.log('old plan with 5 min → default 0:', old5 === 0 && sel0.includes('acc') ? 'OK' : 'FAIL ' + old5 + ' ' + sel0);
 await ctx.close(); await browser.close();
 console.log(errors.length ? 'PAGE ERRORS:\n' + errors.join('\n') : 'no page errors');
