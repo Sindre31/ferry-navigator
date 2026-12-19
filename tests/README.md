@@ -50,11 +50,12 @@ Testene forventer `index.html` med:
 | drive25 | Kartet først: ruta i fullskjerm med kort ark, «Se detaljer», sveip opp, arket huskes over rutetabellen |
 | drive26 | Alternative ruter på kartet med reisetid: én etikett per rute, valgt er mørk, trykk bytter reise |
 | drive27 | Ingen oppdiktede rutetider: «rutetid ukjent» på kort og etappe, ærlige alternativer beholdes, sanntid tilbake ved neste oppdatering; Entur-vinduet starter ved midnatt norsk tid sommer og vinter |
+| drive28 | Fra etter utfylt posisjon: tømt felt fylles ikke igjen, annen start kan skrives og velges, sen GPS overskriver ikke det du skriver, «Min posisjon» i forslagene henter posisjonen |
 | apilog | `api/log.js` uten nettleser: gyldige og ugyldige kall, avkorting, død webhook |
 | apiroute | `api/route.js` uten nettleser: validering, nøkkel på serveren, TomTom → OSRM-format, feilkoder |
 
 Screenshots havner i `$SHOT_DIR` (standard `/tmp/ferrynav-shots`).
 
-Alle 27 nettlesertestene skal være grønne. `drive3`, `drive4` og `drive7` planlegger «nå», og mocken har ingen ferger etter kl. 22 — kjørt sent på kvelden feiler de (også før denne endringen). `node tests/apilog.mjs` og `node tests/apiroute.mjs` kjører uten server. `mock.html` genererer rutetider for i dag og i
+Alle 28 nettlesertestene skal være grønne. `drive3`, `drive4` og `drive7` planlegger «nå», og mocken har ingen ferger etter kl. 22 — kjørt sent på kvelden feiler de (også før denne endringen). `node tests/apilog.mjs` og `node tests/apiroute.mjs` kjører uten server. `mock.html` genererer rutetider for i dag og i
 morgen i Oslo-tid, slik at fergene har rutetider (uten dem viser appen «rutetid ukjent») og
 innstilte avganger havner innenfor rutetabellens vindu uansett når testene kjøres.

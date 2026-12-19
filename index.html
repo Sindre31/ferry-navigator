@@ -72,7 +72,7 @@ function altLimit(bestTotal){return Math.min(bestTotal*1.25,bestTotal+45)+5;}
 const STR={
 no:{
   planTitle:'Hvor skal du?',from:'Fra',to:'Til',via:'Via',addVia:'+ Legg til via-punkt',
-  placePH:'Sted, adresse eller fergekai',fromPH:'Min posisjon',bufferLabel:'Tid på kaia før avgang',viaPH:'Innom sted…',myLocBusy:'Finner posisjonen din…',
+  placePH:'Sted, adresse eller fergekai',fromPH:'Min posisjon',bufferLabel:'Tid på kaia før avgang',viaPH:'Innom sted…',myLocBusy:'Finner posisjonen din…',useMyLoc:'Min posisjon',
   date:'Dato',departAt:'Avreise kl.',arriveBy:'Ankomst kl.',nowBtn:'Nå',
   modeNow:'Nå',modeBy:'Innen',modeAt:'Avreise',modeArr:'Ankomst',
   stepArr:'Ankomst',stepDep:'Avreise',stepBy:'Avreise innen',
@@ -1321,6 +1321,7 @@ function shortFerry(n){return String(n||'').replace(/ ferjekai| fergekai| ferjel
 function PlanScreen({from,to,via,fromText,toText,viaText,fromSugs,toSugs,viaSugs,showVia,date,mode,timeMin,margin,now,loading,error,gkeyFault,log,logCopied,recents,geoLoading,results,selIdx,fresh,wantKey,haveKey,errKey,T,lang,on}){
   const [logOpen,setLogOpen]=useState(false);
   const [opt,setOpt]=useState(null); // which option panel is open: 'when' | 'buffer'
+  const [fromFocus,setFromFocus]=useState(false);
   const p=v=>({bg:margin===v?ACC:'var(--bg)',fg:margin===v?'var(--onacc)':MUT});
   const sugsStyle={marginTop:6,borderRadius:10,overflow:'hidden',border:'1px solid var(--border)'};
   const sugItem=(s,i,cb)=>h('div',{key:i,onClick:cb,style:{padding:'13px 14px',cursor:'pointer',background:'var(--panel)',borderTop:i?'1px solid var(--border2)':'none',fontSize:15,color:'var(--txt)',display:'flex',gap:10,alignItems:'center'}},
@@ -1351,10 +1352,16 @@ function PlanScreen({from,to,via,fromText,toText,viaText,fromSugs,toSugs,viaSugs
             h('div',{style:{flex:1,minWidth:0,marginRight:44}},
               h('div',{style:{fontSize:11.5,color:MUT,fontWeight:600,marginBottom:2}},T.from),
               h('input',{type:'text',value:fromText,placeholder:geoLoading?T.myLocBusy:T.fromPH,onChange:e=>on('fromText',e.target.value),
+                onFocus:()=>setFromFocus(true),onBlur:()=>setTimeout(()=>setFromFocus(false),200),
                 style:{width:'100%',background:'transparent',border:'none',outline:'none',color:'var(--txt)',fontSize:17,fontWeight:600,fontFamily:"'DM Sans',sans-serif",padding:0}})
             ),
           ),
-          fromSugs.length>0&&h('div',{style:sugsStyle},fromSugs.map((s,i)=>sugItem(s,i,()=>on('selectFrom',s))))
+          // Typing over Fra never pulls your position back in; this row does, when you want it
+          (fromSugs.length>0||(fromFocus&&!from&&!geoLoading))&&h('div',{style:sugsStyle},
+            fromFocus&&!from&&!geoLoading&&h('div',{key:'me','data-myloc':'',onClick:()=>on('myLocation'),
+              style:{padding:'13px 14px',cursor:'pointer',background:'var(--panel)',fontSize:15,fontWeight:600,color:ACC,display:'flex',gap:10,alignItems:'center'}},
+              h('span',{style:{fontSize:14}},'➤\uFE0E'),T.useMyLoc),
+            fromSugs.map((s,i)=>sugItem(s,fromFocus&&!from&&!geoLoading?i+1:i,()=>on('selectFrom',s))))
         ),
         showVia&&h('div',{style:{padding:'8px 12px 10px',borderBottom:'1px solid var(--border)'}},
           h('div',{style:{display:'flex',alignItems:'center',gap:12}},
@@ -2013,7 +2020,9 @@ function App(){
 
   // Like Ruter: the trip starts where you are. Pick a destination with Fra
   // left empty and the app asks for your position once for that destination.
+  // Emptying Fra yourself does not ask again: that is how you type another start.
   const autoLoc=useRef(null);
+  const geoSeq=useRef(0); // a position that arrives after you typed or picked a start is dropped
   useEffect(()=>{
     if(!to||from||fromText.trim()||geoLoading||screen!=='plan')return;
     if(autoLoc.current===to.name)return;
@@ -2062,9 +2071,9 @@ function App(){
 
   function on(action,data){
     switch(action){
-      case 'fromText': setFromText(data);setFrom(null);if(!data.trim())autoLoc.current=null;break;
+      case 'fromText': geoSeq.current++;setFromText(data);setFrom(null);break;
       case 'toText': setToText(data);setTo(null);break;
-      case 'selectFrom': setFrom(data);setFromText(data.name);setFromSugs([]);break;
+      case 'selectFrom': geoSeq.current++;setFrom(data);setFromText(data.name);setFromSugs([]);break;
       case 'selectTo': setTo(data);setToText(data.name);setToSugs([]);break;
       case 'viaText': setViaText(data);setVia(null);break;
       case 'selectVia': setVia(data);setViaText(data.name);setViaSugs([]);break;
@@ -2072,16 +2081,19 @@ function App(){
       case 'removeVia': setVia(null);setViaText('');setViaSugs([]);setShowVia(false);break;
       case 'myLocation':{
         if(!navigator.geolocation){setError(T.errPosSupport);break;}
+        const seq=++geoSeq.current;
         setGeoLoading(true);setError(null);
         navigator.geolocation.getCurrentPosition(async pos=>{
           const lat=pos.coords.latitude,lon=pos.coords.longitude;
           const name=(await reverseAddress(lat,lon))||'Min posisjon';
-          setFrom({name,lat,lon});setFromText(name);setFromSugs([]);setGeoLoading(false);
-        },()=>{setError(T.errPos);setGeoLoading(false);},
+          setGeoLoading(false);
+          if(seq!==geoSeq.current)return;
+          setFrom({name,lat,lon});setFromText(name);setFromSugs([]);
+        },()=>{setGeoLoading(false);if(seq===geoSeq.current)setError(T.errPos);},
         {enableHighAccuracy:true,timeout:10000});
         break;}
       case 'recent':{
-        setFrom(data.from);setFromText(data.from.name);
+        geoSeq.current++;setFrom(data.from);setFromText(data.from.name);
         setTo(data.to);setToText(data.to.name);
         setVia(null);setViaText('');setShowVia(false);
         break;}
@@ -2094,7 +2106,7 @@ function App(){
           return next;
         });
         break;}
-      case 'swap':{const f=from,t2=to,ft=fromText,tt=toText;setFrom(t2);setTo(f);setFromText(tt);setToText(ft);setFromSugs([]);setToSugs([]);break;}
+      case 'swap':{geoSeq.current++;const f=from,t2=to,ft=fromText,tt=toText;setFrom(t2);setTo(f);setFromText(tt);setToText(ft);setFromSugs([]);setToSugs([]);break;}
       // Leaving today behind makes "now" meaningless — fall back to a fixed time
       case 'date': setDate(data);if(mode==='now'&&data!==todayOslo())setMode('leave');break;
       case 'setMode':{
