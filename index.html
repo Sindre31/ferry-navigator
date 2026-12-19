@@ -50,7 +50,7 @@ if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.ser
 const {useState,useEffect,useRef}=React;
 const h=React.createElement;
 
-const ACC='var(--acc)',MUT='var(--mut)',PANEL='var(--panel)',DEF_MARGIN=5;
+const ACC='var(--acc)',MUT='var(--mut)',PANEL='var(--panel)',DEF_MARGIN=0;
 
 // Time modes:
 //  now    – leave right away, best route from this minute
@@ -99,10 +99,12 @@ no:{
   depart:'Avreise',drive:'Kjør',ferryW:'Ferge',minBuffer:'min buffer',minCrossing:'min overfart',quayArr:'På kaia',
   thenDrive:'Kjør videre',arriveT:'Ankomst',done:'',
   fareEst:'Fergetakst · estimat',
+  noTimes:n=>'Fant ikke rutetider for '+n+'. Tidene regner med at fergen går når du kommer — sjekk avgangene selv.',noTimesShort:'rutetid ukjent',noTimesTT:'Fant ingen rutetider for denne fergen hos Entur.',
   errNoRoute:'Ingen rute funnet',errGeneric:'Noe gikk galt – prøv igjen',
   veh:'Kjøretøy',vehCar:'Bil',vehEv:'El-bil',vehMc:'MC',vehLong:'Over 6 m',
   navStart:'Start',navStartLong:'Start navigasjon',showDetails:'Se detaljer',hideDetails:'Skjul detaljer',navToDest:'til mål',navAboard:'Om bord på fergen',
   navArrived:'Fremme! 🎉',navArrivedSub:'Du er ved målet',navOffRoute:'⚠ Utenfor ruten',
+  navNoTimes:'Rutetid ukjent — sjekk avgangene selv',
   navCatch:(d,m)=>'Rekker '+d+'-fergen · '+m+' min margin',
   navMiss:(d,n)=>'Rekker ikke '+d+' · neste '+n,
   navGps:'Venter på GPS…',navEta:'ca. ankomst',navKmh:'km/t',navFerryIn:'til fergekaia',
@@ -225,9 +227,11 @@ async function fetchRetry(url,opts,tries){
 function pad(n){return(n<10?'0':'')+n;}
 function fmt(m){m=((Math.round(m)%1440)+1440)%1440;return pad(Math.floor(m/60))+':'+pad(m%60);}
 function durFmt(m){m=Math.round(m);const hh=Math.floor(m/60),mm=m%60;return hh&&mm?hh+'h '+mm+'m':hh?hh+'h':mm+'m';}
-function gen(a,b,s){const r=[];for(let t=a;t<=b;t+=s)r.push(t);return r;}
-function latestDep(deps,lim){let r=deps[0];for(const d of deps)if(d<=lim)r=d;return r;}
-function earliestDep(deps,min){for(const d of deps)if(d>=min)return d;return deps[deps.length-1];}
+// A ferry without a timetable (Entur had none) has no departures: the plan
+// then counts on it leaving when you reach the quay, and says so
+function latestDep(deps,lim){if(!deps.length)return lim;let r=deps[0];for(const d of deps)if(d<=lim)r=d;return r;}
+function earliestDep(deps,min){if(!deps.length)return min;for(const d of deps)if(d>=min)return d;return deps[deps.length-1];}
+function noTimes(F){return !F?.dep?.length;}
 
 // ── route similarity ───────────────────────────────────────────────────────
 // Two alternatives are the same corridor when nearly every sampled point of
@@ -339,7 +343,7 @@ window.addEventListener('error',e=>{
 window.addEventListener('unhandledrejection',e=>logError('promise',e.reason));
 
 // Active plan survives reloads and offline periods (12h shelf life)
-function savePlan(obj){try{localStorage.setItem('fn_plan',JSON.stringify({...obj,ts:Date.now()}));}catch(e){}}
+function savePlan(obj){try{localStorage.setItem('fn_plan',JSON.stringify({...obj,bv:2,ts:Date.now()}));}catch(e){}}
 function loadPlan(){
   try{
     const p=JSON.parse(localStorage.getItem('fn_plan')||'null');
@@ -693,12 +697,28 @@ async function lookupFerryStop(lat,lon,name){
 // Short-lived cache: alternatives sharing a crossing fetch it once, while the
 // 2.5-minute background refresh still always sees a fresh timetable
 function getFerryDeps(stopId,dateStr){
-  return memo(depCache,stopId+'|'+dateStr,()=>loadFerryDeps(stopId,dateStr),DEP_TTL);
+  const key=stopId+'|'+dateStr;
+  const p=memo(depCache,key,()=>loadFerryDeps(stopId,dateStr),DEP_TTL);
+  // an empty timetable is not remembered: ask again next time
+  p.then(r=>{if(!r.deps.length&&depCache.get(key)?.p===p)depCache.delete(key);},()=>{});
+  return p;
+}
+// The instant Oslo's day dateStr begins, as UTC ISO: +01:00 in winter,
+// +02:00 in summer (a fixed offset cut the window short by an hour)
+function osloMidnight(dateStr){
+  const [y,m,d]=dateStr.split('-').map(Number);
+  const f=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Oslo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+  for(const off of [1,2]){
+    const t=new Date(Date.UTC(y,m-1,d)-off*3600e3),q={};
+    for(const x of f.formatToParts(t))q[x.type]=x.value;
+    if(q.year+'-'+q.month+'-'+q.day===dateStr&&q.hour==='00'&&q.minute==='00')return t.toISOString();
+  }
+  return new Date(Date.UTC(y,m-1,d)-3600e3).toISOString();
 }
 async function loadFerryDeps(stopId,dateStr){
   // 48h window from the travel date so schedules work past midnight;
   // cancellation flags and service disruptions (situations) come along
-  const q=`{stopPlace(id:"${stopId}"){situations{summary{value language}}estimatedCalls(startTime:"${dateStr}T00:00:00+02:00" timeRange:172800 numberOfDepartures:200 whiteListedModes:[water]){expectedDepartureTime cancellation}}}`;
+  const q=`{stopPlace(id:"${stopId}"){situations{summary{value language}}estimatedCalls(startTime:"${osloMidnight(dateStr)}" timeRange:172800 numberOfDepartures:200 whiteListedModes:[water]){expectedDepartureTime cancellation}}}`;
   const r=await fetchRetry('https://api.entur.io/journey-planner/v3/graphql',{method:'POST',headers:{'Content-Type':'application/json','ET-Client-Name':'ferrynav-app'},body:JSON.stringify({query:q})});
   const{data}=await r.json();
   const sp=data?.stopPlace;
@@ -864,12 +884,11 @@ async function planOneRoute(osrmRoute,{from,to,via,date,timeMin,mode,margin,lang
     ]);
     let all=[],alerts=[],isLive=false;
     if(stopA?.id){
-      // no live schedule → the plan falls back to a generic half-hour grid,
-      // which is worth knowing about when a plan looks odd
+      // no timetable → no departures at all (never a made-up grid); the trip
+      // says the times are missing
       try{const r=await getFerryDeps(stopA.id,date);all=r.deps;alerts=r.alerts;isLive=all.length>0;}
       catch(e){logError('rutetider',e,stopA.name||stopA.id);}
     }
-    if(!all.length)all=gen(360,1380,30).concat(gen(1800,2820,30)).map(t=>({t,cancelled:false}));
     const usable=all.filter(d=>!d.cancelled).map(d=>d.t);
     const a=shortStop(stopA?.name),b=shortStop(stopB?.name);
     const label=a&&b&&a!==b?a+' – '+b:(a||seg.osrmName||'Ferge');
@@ -923,7 +942,10 @@ async function planAlternatives(opts){
   // Fastest real-world option first (incl. ferry waiting); drop routes
   // that take noticeably longer than the best — not real choices
   out.sort((a,b)=>a.total-b.total);
-  const limit=altLimit(out[0].total);
+  // a route with a ferry lacking times counts no waiting, so it looks faster
+  // than it is — it must not set the bar that pushes honest options out
+  const known=out.filter(r=>!(r.ferries||[]).some(noTimes));
+  const limit=altLimit((known[0]||out[0]).total);
   return out.filter(r=>r.total<=limit).slice(0,ALT_KEEP);
 }
 
@@ -1204,14 +1226,6 @@ function MapView({results,selIdx,selTotal,from,to,controls,padBottom,onSelect}){
   return h('div',{ref:cRef,style:{width:'100%',height:'100%'}});
 }
 
-// ── DataBadge ──────────────────────────────────────────────────────────────
-function DataBadge({src}){
-  const s={fontSize:9,fontWeight:700,letterSpacing:'.08em',padding:'2px 5px',borderRadius:4};
-  if(src==='live')return h('span',{style:{...s,color:ACC,background:'rgba(43,217,208,.15)'}},'LIVE');
-  if(src==='loading')return h('span',{style:{...s,color:MUT,background:PANEL}},'···');
-  return h('span',{style:{...s,color:MUT,background:PANEL}},'DEMO');
-}
-
 
 // ── Icons ──────────────────────────────────────────────────────────────────
 function CarIcon({size=14,color='currentColor'}){
@@ -1223,12 +1237,13 @@ function ShipIcon({size=14,color='currentColor'}){
     h('path',{d:'M1 7h10l-1.6 3H2.6z M3 6V3.5h5L9.5 6z',fill:color}));
 }
 // Ferry leg badge: the line's colour, its name and the departure
-function FerryBadge({name,time,small}){
-  return h('span',{style:{display:'inline-flex',alignItems:'center',gap:5,padding:small?'3px 7px':'4px 9px',borderRadius:6,
+function FerryBadge({name,time,small,unknown,T}){
+  return h('span',{'data-notimes':unknown?'':undefined,style:{display:'inline-flex',alignItems:'center',gap:5,padding:small?'3px 7px':'4px 9px',borderRadius:6,
       background:'var(--ferry)',color:'#fff',fontSize:small?12:13,fontWeight:700,whiteSpace:'nowrap',maxWidth:'100%',overflow:'hidden'}},
     h(ShipIcon,{size:small?12:13,color:'#fff'}),
     h('span',{style:{overflow:'hidden',textOverflow:'ellipsis'}},name),
-    time!=null?h('span',{style:{opacity:.9,fontWeight:600}},fmt(time)):null);
+    unknown?h('span',{style:{opacity:.9,fontWeight:600,fontStyle:'italic'}},T.noTimesShort)
+      :time!=null?h('span',{style:{opacity:.9,fontWeight:600}},fmt(time)):null);
 }
 
 // The trip's legs as one bar, each as wide as it takes: drive, wait on the
@@ -1254,14 +1269,14 @@ function LegBadges({R,T}){
   const D=R.drives||[],F=R.ferries||[];
   for(let i=0;i<D.length;i++){
     if((D[i]?.dur||0)>=1)legs.push({k:'d'+i,drive:true,txt:durFmt(D[i].dur)});
-    if(i<F.length)legs.push({k:'f'+i,drive:false,txt:shortFerry(F[i].name),time:R.boarded?.[i]});
+    if(i<F.length)legs.push({k:'f'+i,drive:false,txt:shortFerry(F[i].name),time:R.boarded?.[i],unknown:noTimes(F[i])});
   }
   const car=txt=>h('span',{style:{display:'inline-flex',alignItems:'center',gap:4,padding:'3px 7px',borderRadius:6,background:'var(--chip)',fontSize:12,color:'var(--drive)',fontWeight:700,whiteSpace:'nowrap'}},
     h(CarIcon,{size:14}),txt);
   return h('div',{style:{display:'flex',alignItems:'center',gap:6,flexWrap:'wrap'}},
     legs.length?legs.map((l,i)=>[
       i>0?h('span',{key:l.k+'s',style:{color:'var(--dim)',fontSize:13,fontWeight:700}},'›'):null,
-      l.drive?h('span',{key:l.k},car(l.txt)):h(FerryBadge,{key:l.k,name:l.txt,time:l.time,small:true})
+      l.drive?h('span',{key:l.k},car(l.txt)):h(FerryBadge,{key:l.k,name:l.txt,time:l.time,small:true,unknown:l.unknown,T})
     ]):car(T.noFerryCard));
 }
 
@@ -1276,6 +1291,7 @@ function TripCard({R,date,now,T,sel,onOpen}){
   const F=R.ferries||[];
   const warn=(R.steps||[]).find(s=>s.warn),tight=!warn&&(R.steps||[]).find(s=>s.tight);
   const alert=F.some(f=>(f.alerts||[]).length);
+  const unknown=F.filter(noTimes).map(f=>shortFerry(f.name));
   const passed=rel!=null&&rel<-2;
   return h('div',{onClick:onOpen,'data-trip':'',
     style:{background:PANEL,borderRadius:14,padding:'14px 16px',cursor:'pointer',
@@ -1293,6 +1309,7 @@ function TripCard({R,date,now,T,sel,onOpen}){
         (R.numFerries?T.ferriesN(R.numFerries):T.withoutFerry)+' · '+R.distance+' km'+(R.via?' · '+R.via:'')),
       leaveTxt?h('span',{style:{flex:'none',fontWeight:700,color:passed?'var(--red)':ACC}},leaveTxt):null
     ),
+    unknown.length?h('div',{'data-notimes-warn':'',style:{fontSize:12,color:'var(--red)',fontWeight:600,lineHeight:1.4}},'⚠ '+T.noTimes(unknown.join(', '))):null,
     warn?h('div',{style:{fontSize:12,color:'var(--red)',fontWeight:600}},warn.warn):
       tight?h('div',{style:{fontSize:12,color:'var(--amber)',fontWeight:600}},tight.tight):null,
     alert?h('div',{style:{fontSize:12,color:'var(--amber)',lineHeight:1.4}},'⚠ '+T.alertShort+': '+F.flatMap(f=>f.alerts||[])[0]):null
@@ -1529,7 +1546,8 @@ function ResultsScreen({results,selIdx,result,mode,margin,timeMin,shared,vehicle
   const rows=[];
   R.steps.forEach((step,i)=>{
     const ferry=step.type==='ferry';
-    const color=(step.type==='arrive'&&late)?'var(--red)':ferry?'var(--ferry)':null;
+    const unknown=ferry&&noTimes(R.ferries[step.ferryIdx]);
+    const color=(step.type==='arrive'&&late)?'var(--red)':unknown?'var(--amber)':ferry?'var(--ferry)':null;
     // the point itself
     rows.push(h('div',{key:'n'+i,style:{position:'relative',display:'flex',alignItems:'flex-start'}},
       i>0?h('div',{style:{position:'absolute',left:timeCol+railCol/2-2,top:0,height:8,width:4,background:R.steps[i-1].type==='ferry'&&!R.steps[i-1].hasSub2?'var(--ferry)':'var(--drive)'}}):null,
@@ -1539,7 +1557,7 @@ function ResultsScreen({results,selIdx,result,mode,margin,timeMin,shared,vehicle
       h('div',{style:{flex:1,minWidth:0,paddingLeft:10,paddingBottom:ferry?4:2}},
         ferry
           ?h('div',null,
-              h('div',{'data-ferryleg':shortFerry(R.ferries[step.ferryIdx]?.name||''),style:{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}},h(FerryBadge,{name:shortFerry(R.ferries[step.ferryIdx]?.name||step.title)})),
+              h('div',{'data-ferryleg':shortFerry(R.ferries[step.ferryIdx]?.name||''),style:{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}},h(FerryBadge,{name:shortFerry(R.ferries[step.ferryIdx]?.name||step.title),unknown,T})),
               h('div',{style:{fontSize:12.5,color:MUT,marginTop:5}},step.sub))
           :h('div',{'data-place':step.type,style:{fontSize:16,fontWeight:700,lineHeight:1.3}},step.type==='depart'?R.from.name:R.to.name)
       )));
@@ -1568,10 +1586,11 @@ function ResultsScreen({results,selIdx,result,mode,margin,timeMin,shared,vehicle
                 border:'1px solid '+(d===bd?'var(--ferry)':(risky||tight)?'rgba(237,185,59,.55)':'var(--border)')}},
               fmt(d)+(d>=1440?' +1':''));
           })):null,
+        noTimes(Fx)?h('div',{'data-notimes-warn':''},box('var(--red)','⚠ '+T.noTimes(shortFerry(Fx.name)),'rgba(214,69,69,.08)','rgba(214,69,69,.35)')):null,
         step.warn?box('var(--red)',step.warn,'rgba(214,69,69,.08)','rgba(214,69,69,.35)'):null,
         !step.warn&&step.tight?box('var(--amber)',step.tight,'rgba(237,185,59,.1)','rgba(237,185,59,.35)'):null,
         step.alert?box('var(--amber)','⚠ '+step.alert,'rgba(237,185,59,.1)','rgba(237,185,59,.35)'):null,
-        h('div',{onClick:()=>on('openTT',step.ferryIdx),'data-tt':step.ferryIdx,
+        noTimes(Fx)?null:h('div',{onClick:()=>on('openTT',step.ferryIdx),'data-tt':step.ferryIdx,
           style:{display:'inline-block',marginTop:9,fontSize:13,fontWeight:700,color:'var(--ferry)',cursor:'pointer'}},T.timetables)
       )));
       if(step.hasSub2)rows.push(legRow('d'+i,'var(--drive)',false,driveTxt('car',step.sub2)));
@@ -1635,7 +1654,6 @@ function TimetableScreen({result,selectedFerry,now,T,lang,on}){
       h('div',{style:{display:'flex',alignItems:'center',gap:10}},
         h('div',{onClick:()=>on('backToResults'),'data-back':'',style:{fontSize:28,lineHeight:1,cursor:'pointer',padding:'0 8px 4px 2px'}},'‹'),
         h('div',{style:{fontSize:20,fontWeight:800}},T.timetables),
-        F.isLive?null:h(DataBadge,{src:'demo'})
       ),
       result.ferries.length===1&&h('div',{style:{display:'flex',alignItems:'center',gap:7,paddingTop:10,fontSize:14,fontWeight:700,opacity:.92}},
         h(ShipIcon,{size:13,color:'#fff'}),F.name),
@@ -1656,7 +1674,7 @@ function TimetableScreen({result,selectedFerry,now,T,lang,on}){
     ),
     h('div',{style:{padding:'6px 20px 0',display:'flex',flexDirection:'column',gap:8}},
       items.length===0
-        ?h('div',{style:{textAlign:'center',padding:40,color:MUT}},T.noDeps)
+        ?h('div',{style:{textAlign:'center',padding:40,color:MUT}},noTimes(F)?T.noTimesTT:T.noDeps)
         :items.map((t,i)=>h('div',{key:i,style:{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'15px 18px',borderRadius:14,opacity:t.cancelled?.55:1,background:t.isB?'rgba(14,134,196,.08)':PANEL,border:'1px solid '+(t.isB?'var(--ferry)':t.cancelled?'rgba(255,90,90,.35)':'var(--border2)')}},
           h('div',{style:{display:'flex',alignItems:'center',gap:14}},
             h('span',{style:{fontFamily:"'DM Sans',sans-serif",fontSize:18,fontWeight:800,color:t.isB?'var(--ferry)':'var(--txt)',textDecoration:t.cancelled?'line-through':'none'}},t.time),
@@ -1795,7 +1813,8 @@ function NavScreen({R,now,margin,lang,T,on}){
   },[pos]);
 
   const fmtKm=km=>km<10?km.toFixed(1)+' km':Math.round(km)+' km';
-  const catchOk=info?.ferry?info.ferry.eta<=info.ferry.dep:true;
+  const unknownTimes=!!info?.ferry&&!info.ferry.deps.length;
+  const catchOk=info?.ferry&&!unknownTimes?info.ferry.eta<=info.ferry.dep:true;
   const nextDep=info?.ferry&&!catchOk?earliestDep(info.ferry.deps,info.ferry.eta):null;
   const btn={width:44,height:44,borderRadius:'50%',background:'var(--glass)',backdropFilter:'blur(6px)',display:'flex',alignItems:'center',justifyContent:'center',border:'1px solid var(--border)',cursor:'pointer',zIndex:500};
 
@@ -1823,9 +1842,9 @@ function NavScreen({R,now,margin,lang,T,on}){
         h('div',{style:{fontSize:13,color:MUT,marginTop:4}},T.navArrivedSub))
       :h('div',null,
         info.ferry?h('div',{style:{display:'flex',alignItems:'center',gap:8,marginBottom:8,padding:'8px 12px',borderRadius:12,background:catchOk?'rgba(43,217,208,.1)':'rgba(255,107,107,.1)',border:'1px solid '+(catchOk?'rgba(43,217,208,.4)':'rgba(255,107,107,.4)')}},
-          h('span',{style:{fontSize:15}},catchOk?'✓':'✗'),
-          h('div',{style:{fontSize:12.5,fontWeight:600,color:catchOk?ACC:'var(--red)',lineHeight:1.35}},
-            catchOk?T.navCatch(fmt(info.ferry.dep),Math.max(0,info.ferry.dep-info.ferry.eta)):T.navMiss(fmt(info.ferry.dep),nextDep!=null?fmt(nextDep):'–'),
+          h('span',{style:{fontSize:15}},unknownTimes?'?':catchOk?'✓':'✗'),
+          h('div',{style:{fontSize:12.5,fontWeight:600,color:unknownTimes?'var(--amber)':catchOk?ACC:'var(--red)',lineHeight:1.35}},
+            unknownTimes?T.navNoTimes:catchOk?T.navCatch(fmt(info.ferry.dep),Math.max(0,info.ferry.dep-info.ferry.eta)):T.navMiss(fmt(info.ferry.dep),nextDep!=null?fmt(nextDep):'–'),
             h('div',{style:{color:MUT,fontWeight:500}},info.ferry.name))
         ):null,
         h('div',{style:{display:'flex',alignItems:'baseline',justifyContent:'space-between'}},
@@ -1942,7 +1961,10 @@ function App(){
         if(saved.date)setDate(saved.date);
         if(saved.mode)setMode(saved.mode);
         if(saved.timeMin!=null)setTimeMin(saved.timeMin);
-        if(saved.margin!=null)setMargin(saved.margin);
+        // the default buffer went from 5 to 0 min: a plan saved under the old
+        // default moves to the new one (re-planned at once — online only, so an
+        // offline plan stays on screen)
+        if(saved.margin!=null)setMargin(saved.bv!==2&&saved.margin===5&&navigator.onLine?DEF_MARGIN:saved.margin);
         if(saved.key)setResultsKey(saved.key);
         // vehicle is a standing preference (fn_vehicle) — a plan saved before
         // the user switched vehicle must not roll it back

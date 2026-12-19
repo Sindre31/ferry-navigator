@@ -13,16 +13,20 @@ p.on('pageerror', e => errors.push('pageerror: ' + e.message));
 await p.goto(BASE, { waitUntil: 'domcontentloaded' });
 await p.waitForSelector('input[type=text]', { timeout: 10000 });
 
-// buffer presets 0/5/10 behind the buffer chip, default 5
+// buffer presets 0/5/10 behind the buffer chip, default 0
 await buffer(p);
 for (const v of ['0','5','10']) {
   const c = await p.locator(`div:text-is("${v}")`).count();
   if (c < 1) console.log(`FAIL preset ${v} missing`);
 }
-// default 5 min: highlighted in the panel, not spelled out in the time pill
-const defSel = await p.locator('[data-buffer="5"]').evaluate(el => el.style.background);
+// default 0 min: highlighted in the panel, not spelled out in the time pill
+const defSel = await p.locator('[data-buffer="0"]').evaluate(el => el.style.background);
 const pillQuiet = (await p.locator('text=/Buffer \\d+ min/').count()) === 0;
-console.log('default buffer:', defSel.includes('acc') && pillQuiet ? 'OK 5 min' : 'FAIL ' + defSel);
+console.log('default buffer:', defSel.includes('acc') && pillQuiet ? 'OK 0 min' : 'FAIL ' + defSel);
+// a 5 min buffer is no longer the default, so the time pill says so
+await p.locator('[data-buffer="5"]').click();
+console.log('non-default buffer in the pill:', (await p.locator('text=/Buffer 5 min/').count()) === 1 ? 'OK' : 'FAIL');
+await p.locator('[data-buffer="0"]').click();
 
 const inputs = p.locator('input[type=text]');
 await inputs.nth(0).fill('Bergen');
