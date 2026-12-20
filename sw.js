@@ -1,4 +1,4 @@
-const CACHE = 'ferrynav-v17';
+const CACHE = 'ferrynav-v18';
 const SHELL = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {

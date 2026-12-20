@@ -51,6 +51,7 @@ Testene forventer `index.html` med:
 | drive26 | Alternative ruter på kartet med reisetid: én etikett per rute, valgt er mørk, trykk bytter reise |
 | drive27 | Ingen oppdiktede rutetider: «rutetid ukjent» på kort og etappe, ærlige alternativer beholdes, sanntid tilbake ved neste oppdatering; Entur-vinduet starter ved midnatt norsk tid sommer og vinter |
 | drive28 | Fra etter utfylt posisjon: tømt felt fylles ikke igjen, annen start kan skrives og velges, sen GPS overskriver ikke det du skriver, «Min posisjon» i forslagene henter posisjonen |
+| drive29 | Navigasjonskartet: dra rundt fritt (følger ikke posisjonen mens du ser), tilbake til posisjonen etter 5 s uten berøring, ◎ hopper tilbake med en gang (bruker ekte Leaflet, slår av stubben) |
 | apilog | `api/log.js` uten nettleser: gyldige og ugyldige kall, avkorting, død webhook |
 | apiroute | `api/route.js` uten nettleser: validering, nøkkel på serveren, TomTom → OSRM-format, feilkoder |
 
