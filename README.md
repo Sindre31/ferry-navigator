@@ -2,7 +2,7 @@
 
 Norsk fergeplanlegger for bilturer. Skriv inn hvor du skal — appen finner ruten, oppdager alle fergekryssinger automatisk, henter sanntids fergetider og regner ut når du må dra hjemmefra for å rekke fergen.
 
-**Live:** https://ferry-navigator.vercel.app *(deployes automatisk fra `main`)*
+**Live:** https://fergeplan.vercel.app *(deployes automatisk fra `main`)*
 
 ## Funksjoner
 
