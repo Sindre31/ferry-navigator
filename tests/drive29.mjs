@@ -37,7 +37,7 @@ const off = () => p.evaluate(() => {
   const a = m.getBoundingClientRect(), b = me.getBoundingClientRect();
   return Math.round(Math.hypot(b.x + b.width / 2 - (a.x + a.width / 2), b.y + b.height / 2 - (a.y + a.height / 2)));
 });
-console.log('following at start:', (await off()) < 5 ? 'OK' : 'FAIL ' + await off());
+console.log('following at start:', (await off()) < 5 && (await p.locator('[data-follow]').getAttribute('data-follow')) === 'on' ? 'OK' : 'FAIL ' + await off());
 // drag the map away
 await p.mouse.move(200, 400); await p.mouse.down();
 await p.mouse.move(120, 250, { steps: 8 }); await p.mouse.up();
@@ -58,5 +58,23 @@ await p.waitForTimeout(300);
 await p.locator('[data-follow]').click();
 await p.waitForTimeout(600);
 console.log('◎ recentres:', (await off()) < 5 ? 'OK' : 'FAIL ' + await off());
+// a finger drag (real touch events, as on a phone) pauses too, and a
+// timetable refresh meanwhile (new trip object, same roads) keeps the view
+await p.waitForTimeout(3000); // let the ◎ recentre settle past the idle window
+const cdp = await ctx.newCDPSession(p);
+const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+await touch('touchStart', 200, 400);
+for (let k = 1; k <= 10; k++) { await touch('touchMove', 200 - k * 8, 400 - k * 15); await p.waitForTimeout(16); }
+const held = await off();
+await p.waitForTimeout(6000); // finger still down: no return while holding
+const stillHeld = await off();
+await touch('touchEnd');
+await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+await p.waitForTimeout(1500);
+const afterRefresh = await off();
+console.log('touch drag:', held > 100 && stillHeld > 100 ? 'OK held ' + stillHeld + 'px' : 'FAIL ' + held + '/' + stillHeld,
+  '| refresh keeps view', afterRefresh > 100 ? 'OK' : 'FAIL ' + afterRefresh);
+await p.waitForTimeout(5000);
+console.log('back after lifting:', (await off()) < 5 ? 'OK' : 'FAIL ' + await off());
 await ctx.close(); await browser.close();
 console.log(errors.length ? 'PAGE ERRORS:\n' + errors.join('\n') : 'no page errors');

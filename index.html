@@ -60,7 +60,7 @@ if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.ser
   };
   ['click','touchend','keydown'].forEach(ev=>document.addEventListener(ev,go,{capture:true,passive:true}));
 })();
-const {useState,useEffect,useRef}=React;
+const {useState,useEffect,useRef,useMemo}=React;
 const h=React.createElement;
 
 const ACC='var(--acc)',MUT='var(--mut)',PANEL='var(--panel)',DEF_MARGIN=0;
@@ -1741,11 +1741,11 @@ function NavScreen({R,now,margin,lang,T,on}){
   // Touching the map (pan, pinch, wheel) pauses following; it picks up
   // your position again once the map has been left alone for a few seconds
   const [paused,setPaused]=useState(false);
-  const pausedRef=useRef(false),posRef=useRef(null),idleRef=useRef(null);
+  const pausedRef=useRef(false),posRef=useRef(null),idleRef=useRef(null),progRef=useRef(false);
   posRef.current=pos;
   const recenter=()=>{
     const m=mRef.current,p=posRef.current;
-    if(m&&p&&m.setView)m.setView([p.lat,p.lon],Math.max(m.getZoom?m.getZoom():12,11),{animate:true});
+    if(m&&p&&m.setView){progRef.current=true;try{m.setView([p.lat,p.lon],Math.max(m.getZoom?m.getZoom():12,11),{animate:true});}finally{progRef.current=false;}}
   };
   const resume=()=>{
     clearTimeout(idleRef.current);idleRef.current=null;
@@ -1794,7 +1794,7 @@ function NavScreen({R,now,margin,lang,T,on}){
       if(ferry)L.marker(coords[0],{icon:L.divIcon({html:'<div style="width:14px;height:14px;background:var(--ferry);transform:rotate(45deg);border-radius:3px;border:2px solid var(--bg);"></div>',className:'',iconSize:[14,14],iconAnchor:[7,7]})}).addTo(map);
     }
     if(R.to)L.marker([R.to.lat,R.to.lon],{icon:L.divIcon({html:`<div style="width:15px;height:15px;border-radius:50%;background:${ACC};border:3px solid var(--bg);"></div>`,className:'',iconSize:[15,15],iconAnchor:[7,7]})}).addTo(map);
-    if(bounds.isValid())map.fitBounds(bounds,{padding:[40,40]});
+    if(bounds.isValid()){progRef.current=true;map.fitBounds(bounds,{padding:[40,40]});progRef.current=false;}
     // live ferry vessels on the crossings, refreshed every 20 s
     let vessels=[],vTimer=null;
     const bbox=ferryBBox(R.osrmSteps);
@@ -1811,25 +1811,42 @@ function NavScreen({R,now,margin,lang,T,on}){
       vTimer=setInterval(draw,20000);
     }
     mRef.current=map;
-    // user interaction with the map: pause now, resume after NAV_IDLE_MS idle
-    const el=cRef.current;let down=0;
+    // User interaction with the map pauses following; it resumes after
+    // NAV_IDLE_MS with no finger on the map and no movement. Every input
+    // path is listened to (pointer, touch, mouse, wheel, and Leaflet's own
+    // drag/zoom), in the capture phase, so no browser can slip past it.
+    const el=cRef.current;const fingers=new Set();let touches=0;
+    const down=()=>fingers.size>0||touches>0;
     const pause=()=>{clearTimeout(idleRef.current);idleRef.current=null;if(!pausedRef.current){pausedRef.current=true;setPaused(true);}};
-    const arm=()=>{if(down>0||!pausedRef.current)return;clearTimeout(idleRef.current);idleRef.current=setTimeout(resume,NAV_IDLE_MS);};
-    const onDown=e=>{down=e.touches?e.touches.length:1;pause();};
-    const onUp=e=>{down=e.touches?e.touches.length:0;arm();};
+    const arm=()=>{if(!pausedRef.current)return;clearTimeout(idleRef.current);idleRef.current=null;if(down())return;idleRef.current=setTimeout(resume,NAV_IDLE_MS);};
+    const onPDown=e=>{fingers.add(e.pointerId);pause();};
+    const onPUp=e=>{if(!fingers.delete(e.pointerId))return;arm();};
+    const onTStart=e=>{touches=e.touches.length;pause();};
+    const onTEnd=e=>{touches=e.touches.length;arm();};
     const onWheel=()=>{pause();arm();};
-    el.addEventListener('touchstart',onDown,{passive:true});
-    el.addEventListener('touchend',onUp,{passive:true});
-    el.addEventListener('touchcancel',onUp,{passive:true});
-    el.addEventListener('mousedown',onDown);
-    window.addEventListener('mouseup',onUp);
-    el.addEventListener('wheel',onWheel,{passive:true});
-    map.on('moveend',arm); // pan inertia ends after the finger lifts
-    return()=>{if(vTimer)clearInterval(vTimer);clearTimeout(idleRef.current);
-      el.removeEventListener('touchstart',onDown);el.removeEventListener('touchend',onUp);el.removeEventListener('touchcancel',onUp);
-      el.removeEventListener('mousedown',onDown);window.removeEventListener('mouseup',onUp);el.removeEventListener('wheel',onWheel);
+    const userMove=()=>{if(!progRef.current)pause();};
+    const cap={capture:true,passive:true};
+    el.addEventListener('pointerdown',onPDown,cap);
+    window.addEventListener('pointerup',onPUp,cap);
+    window.addEventListener('pointercancel',onPUp,cap);
+    el.addEventListener('touchstart',onTStart,cap);
+    window.addEventListener('touchend',onTEnd,cap);
+    window.addEventListener('touchcancel',onTEnd,cap);
+    el.addEventListener('wheel',onWheel,cap);
+    // dragstart only: Leaflet fires zoomstart for our own animated setView a
+    // frame later, so pinch/wheel/double-tap zoom is caught by the DOM events
+    map.on('dragstart',userMove);
+    map.on('dragend zoomend moveend',()=>{if(!progRef.current)arm();}); // also after pan inertia
+    if(pausedRef.current)arm(); // rebuilt while looking around: still come back
+    const unlisten=()=>{
+      el.removeEventListener('pointerdown',onPDown,cap);window.removeEventListener('pointerup',onPUp,cap);window.removeEventListener('pointercancel',onPUp,cap);
+      el.removeEventListener('touchstart',onTStart,cap);window.removeEventListener('touchend',onTEnd,cap);window.removeEventListener('touchcancel',onTEnd,cap);
+      el.removeEventListener('wheel',onWheel,cap);};
+    return()=>{if(vTimer)clearInterval(vTimer);clearTimeout(idleRef.current);unlisten();
       map.remove();mRef.current=null;meRef.current=null;};
-  },[R]);
+    // rebuilt only when the route itself changes (a reroute) — not when the
+    // timetable refresh hands over a new trip object with the same roads
+  },[R.osrmSteps]);
 
   useEffect(()=>{
     if(!pos||!mRef.current||!window.L)return;
@@ -1838,8 +1855,10 @@ function NavScreen({R,now,margin,lang,T,on}){
         html:'<div data-me style="width:18px;height:18px;border-radius:50%;background:var(--acc);border:3px solid #fff;box-shadow:0 0 14px rgba(43,217,208,.9);"></div>',
         className:'',iconSize:[18,18],iconAnchor:[9,9]})}).addTo(mRef.current);
     }else if(meRef.current.setLatLng)meRef.current.setLatLng([pos.lat,pos.lon]);
-    if(followRef.current&&!pausedRef.current&&mRef.current.setView)
-      mRef.current.setView([pos.lat,pos.lon],Math.max(mRef.current.getZoom?mRef.current.getZoom():12,11));
+    if(followRef.current&&!pausedRef.current&&mRef.current.setView){
+      progRef.current=true;
+      try{mRef.current.setView([pos.lat,pos.lon],Math.max(mRef.current.getZoom?mRef.current.getZoom():12,11));}finally{progRef.current=false;}
+    }
   },[pos]);
 
   // Progress along the route
@@ -2073,7 +2092,10 @@ function App(){
 
   const baseResult=results?results[selIdx]:null;
   const anchor=anchors[selIdx]||null;
-  const result=baseResult&&anchor?rescheduleResult(baseResult,anchor,margin,STR[lang],mode):baseResult;
+  // memoized: a new object every render would rebuild the navigation map
+  // (and lose where you had panned to) each time the clock ticks
+  const result=useMemo(()=>baseResult&&anchor?rescheduleResult(baseResult,anchor,margin,STR[lang],mode):baseResult,
+    [baseResult,anchor,margin,lang,mode]);
 
   const ptKey=x=>x?(+x.lat).toFixed(4)+','+(+x.lon).toFixed(4):'';
   const wantKey=from&&to?[ptKey(from),ptKey(to),ptKey(via),mode,mode==='now'?'':date+'@'+timeMin,margin].join('|'):'';
