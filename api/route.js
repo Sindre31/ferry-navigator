@@ -1,4 +1,4 @@
-// TomTom routing proxy for Ferry Navigator (Vercel serverless function).
+// TomTom routing proxy for Fergeplan (Vercel serverless function).
 //
 // GET /api/route?locs=lat,lon:lat,lon[:lat,lon…][&alt=3][&avoid=ferries]
 //               [&departAt=YYYY-MM-DDTHH:MM | &arriveAt=YYYY-MM-DDTHH:MM]

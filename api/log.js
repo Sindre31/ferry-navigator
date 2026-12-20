@@ -1,4 +1,4 @@
-// Log sink for Ferry Navigator (Vercel serverless function, no build step).
+// Log sink for Fergeplan (Vercel serverless function, no build step).
 //
 // The app POSTs one JSON object per error to /api/log. This writes a single
 // line to the runtime log — Vercel dashboard → Deployment → Logs, or

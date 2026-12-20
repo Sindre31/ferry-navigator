@@ -35,7 +35,7 @@ const warn = await p.locator('text=gjelder ikke for dette domenet').count();
 console.log('key notice shown:', warn >= 1 ? 'OK' : 'FAIL');
 
 // 3. the console tells the owner how to fix it
-const hint = warnings.find(w => w.includes('Ferry Navigator') && w.includes('referrers'));
+const hint = warnings.find(w => w.includes('Fergeplan') && w.includes('referrers'));
 console.log('console hint for the owner:', hint ? 'OK' : 'FAIL ' + JSON.stringify(warnings.slice(0, 2)));
 
 // 4. dismissable, and it stays dismissed

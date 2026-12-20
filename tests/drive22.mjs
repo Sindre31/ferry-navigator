@@ -33,7 +33,7 @@ console.log('list shows the failure:', shown >= 1 ? 'OK' : 'FAIL');
 await p.locator('div:text-is("Kopier")').click();
 await p.waitForTimeout(300);
 const clip = await p.evaluate(() => navigator.clipboard.readText());
-console.log('copy to clipboard:', clip.includes('Ferry Navigator') && clip.includes('testavvisning') ? 'OK' : 'FAIL ' + clip.slice(0, 80));
+console.log('copy to clipboard:', clip.includes('Fergeplan') && clip.includes('testavvisning') ? 'OK' : 'FAIL ' + clip.slice(0, 80));
 
 // 5. survives a reload — a user can find it again after the app recovers
 await p.reload({ waitUntil: 'domcontentloaded' });

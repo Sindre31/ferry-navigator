@@ -1,4 +1,4 @@
-// Public client config for Ferry Navigator (Vercel serverless function).
+// Public client config for Fergeplan (Vercel serverless function).
 //
 // The TomTom map key has to reach the browser — map tiles load straight from
 // api.tomtom.com — but it does not belong in this public repository. It lives

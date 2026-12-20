@@ -1,6 +1,6 @@
 {
-  "name": "Ferry Navigator",
-  "short_name": "FerryNav",
+  "name": "Fergeplan",
+  "short_name": "Fergeplan",
   "description": "Planlegg bilturer med ferge i Norge – sanntids fergetider fra Entur",
   "start_url": "./",
   "scope": "./",
