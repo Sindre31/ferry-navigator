@@ -64,6 +64,7 @@ const {useState,useEffect,useRef}=React;
 const h=React.createElement;
 
 const ACC='var(--acc)',MUT='var(--mut)',PANEL='var(--panel)',DEF_MARGIN=0;
+const NAV_IDLE_MS=5000; // navigation: back to your position after this long untouched
 
 // Time modes:
 //  now    – leave right away, best route from this minute
@@ -1737,6 +1738,20 @@ function NavScreen({R,now,margin,lang,T,on}){
   const [rerouting,setRerouting]=useState(false);
   const cRef=useRef(null),mRef=useRef(null),meRef=useRef(null),followRef=useRef(true),pathRef=useRef(null),offCntRef=useRef(0);
   followRef.current=follow;
+  // Touching the map (pan, pinch, wheel) pauses following; it picks up
+  // your position again once the map has been left alone for a few seconds
+  const [paused,setPaused]=useState(false);
+  const pausedRef=useRef(false),posRef=useRef(null),idleRef=useRef(null);
+  posRef.current=pos;
+  const recenter=()=>{
+    const m=mRef.current,p=posRef.current;
+    if(m&&p&&m.setView)m.setView([p.lat,p.lon],Math.max(m.getZoom?m.getZoom():12,11),{animate:true});
+  };
+  const resume=()=>{
+    clearTimeout(idleRef.current);idleRef.current=null;
+    pausedRef.current=false;setPaused(false);
+    if(followRef.current)recenter();
+  };
 
   // Flatten the route once: points, cumulative km, ferry leg boundaries
   if(pathRef.current&&pathRef.current.R!==R)pathRef.current=null; // rebuilt after reroute
@@ -1796,17 +1811,34 @@ function NavScreen({R,now,margin,lang,T,on}){
       vTimer=setInterval(draw,20000);
     }
     mRef.current=map;
-    return()=>{if(vTimer)clearInterval(vTimer);map.remove();mRef.current=null;meRef.current=null;};
+    // user interaction with the map: pause now, resume after NAV_IDLE_MS idle
+    const el=cRef.current;let down=0;
+    const pause=()=>{clearTimeout(idleRef.current);idleRef.current=null;if(!pausedRef.current){pausedRef.current=true;setPaused(true);}};
+    const arm=()=>{if(down>0||!pausedRef.current)return;clearTimeout(idleRef.current);idleRef.current=setTimeout(resume,NAV_IDLE_MS);};
+    const onDown=e=>{down=e.touches?e.touches.length:1;pause();};
+    const onUp=e=>{down=e.touches?e.touches.length:0;arm();};
+    const onWheel=()=>{pause();arm();};
+    el.addEventListener('touchstart',onDown,{passive:true});
+    el.addEventListener('touchend',onUp,{passive:true});
+    el.addEventListener('touchcancel',onUp,{passive:true});
+    el.addEventListener('mousedown',onDown);
+    window.addEventListener('mouseup',onUp);
+    el.addEventListener('wheel',onWheel,{passive:true});
+    map.on('moveend',arm); // pan inertia ends after the finger lifts
+    return()=>{if(vTimer)clearInterval(vTimer);clearTimeout(idleRef.current);
+      el.removeEventListener('touchstart',onDown);el.removeEventListener('touchend',onUp);el.removeEventListener('touchcancel',onUp);
+      el.removeEventListener('mousedown',onDown);window.removeEventListener('mouseup',onUp);el.removeEventListener('wheel',onWheel);
+      map.remove();mRef.current=null;meRef.current=null;};
   },[R]);
 
   useEffect(()=>{
     if(!pos||!mRef.current||!window.L)return;
     if(!meRef.current){
       meRef.current=L.marker([pos.lat,pos.lon],{zIndexOffset:1000,icon:L.divIcon({
-        html:'<div style="width:18px;height:18px;border-radius:50%;background:var(--acc);border:3px solid #fff;box-shadow:0 0 14px rgba(43,217,208,.9);"></div>',
+        html:'<div data-me style="width:18px;height:18px;border-radius:50%;background:var(--acc);border:3px solid #fff;box-shadow:0 0 14px rgba(43,217,208,.9);"></div>',
         className:'',iconSize:[18,18],iconAnchor:[9,9]})}).addTo(mRef.current);
     }else if(meRef.current.setLatLng)meRef.current.setLatLng([pos.lat,pos.lon]);
-    if(followRef.current&&mRef.current.setView)
+    if(followRef.current&&!pausedRef.current&&mRef.current.setView)
       mRef.current.setView([pos.lat,pos.lon],Math.max(mRef.current.getZoom?mRef.current.getZoom():12,11));
   },[pos]);
 
@@ -1863,8 +1895,9 @@ function NavScreen({R,now,margin,lang,T,on}){
     h('div',{ref:cRef,style:{position:'absolute',inset:0}}),
     // exit
     h('div',{onClick:()=>on('exitNav'),style:{...btn,position:'absolute',left:14,top:'calc(14px + env(safe-area-inset-top))',fontSize:18}},'✕'),
-    // follow toggle
-    h('div',{onClick:()=>setFollow(f=>!f),style:{...btn,position:'absolute',right:14,bottom:'calc(150px + env(safe-area-inset-bottom))',fontSize:18,color:follow?ACC:MUT}},'◎'),
+    // follow toggle; while the map is being looked around, a tap jumps back at once
+    h('div',{onClick:()=>{if(follow&&paused){resume();return;}followRef.current=!follow;setFollow(!follow);if(!follow)resume();},'data-follow':follow&&!paused?'on':'off',
+      style:{...btn,position:'absolute',right:14,bottom:'calc(150px + env(safe-area-inset-bottom))',fontSize:18,color:follow&&!paused?ACC:MUT}},'◎'),
     // top pill: where you are heading
     h('div',{style:{position:'absolute',left:'50%',transform:'translateX(-50%)',top:'calc(14px + env(safe-area-inset-top))',padding:'9px 16px',borderRadius:24,background:'var(--glass)',backdropFilter:'blur(8px)',border:'1px solid var(--border)',fontSize:13,fontWeight:700,whiteSpace:'nowrap',zIndex:500,maxWidth:'70%',overflow:'hidden',textOverflow:'ellipsis'}},
       rerouting?T.navReroute
