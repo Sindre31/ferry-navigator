@@ -29,16 +29,8 @@ console.log('no chip row:', chips === 0 ? 'OK' : 'FAIL ' + chips);
 const quay = await p.locator('text=/^På kaia \\d\\d:\\d\\d · \\d+ min overfart$/').count();
 console.log('short ferry line:', quay >= 1 ? 'OK "På kaia hh:mm · n min overfart"' : 'FAIL');
 
-// map in full screen and back
-await p.locator('[data-mapfull=open]').first().click();
-await p.waitForSelector('[data-fullmap]', { timeout: 5000 });
-const box = await p.locator('[data-fullmap]').boundingBox();
-console.log('full-screen map:', box && box.width === 390 && box.height === 900 ? 'OK covers the screen' : 'FAIL ' + JSON.stringify(box));
-const start = await p.locator('[data-fullmap] >> text=Start').count();
-console.log('start from the full map:', start === 1 ? 'OK' : 'FAIL');
-await p.locator('[data-mapfull=close]').click();
-await p.waitForTimeout(200);
-console.log('close full map:', (await p.locator('[data-fullmap]').count()) === 0 && (await p.locator('[data-back]').count()) === 1 ? 'OK back on the trip' : 'FAIL');
+// no full-screen or zoom buttons on the map
+console.log('no map buttons:', (await p.locator('[data-mapfull]').count()) === 0 && (await p.locator('.leaflet-control-zoom').count()) === 0 ? 'OK' : 'FAIL');
 await p.screenshot({ path: SHOT + '/25-trip.png' });
 
 await ctx.close(); await browser.close();

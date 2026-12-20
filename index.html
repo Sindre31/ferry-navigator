@@ -85,7 +85,6 @@ no:{
   find:'Finn rute',finding:'⟳ Beregner rute…',
   latestDep:'Avreise senest',plainDep:'Avreise',
   arrivalWord:'ankomst',plusDay:' (+1 dag)',
-  mapFull:'Vis kart i fullskjerm',mapClose:'Lukk kartet',
   ferriesN:n=>n+(n>1?' ferger':' ferge'),noFerryB:'Ingen ferge',withoutFerry:'Uten ferge',
   bufferChip:m=>m+' min buffer',
   timetables:'Rutetider',share:'Del',copied:'✓ Kopiert',
@@ -1148,13 +1147,13 @@ function routeLabelHtml(R,i,sel,T){
 }
 
 // ── MapView ────────────────────────────────────────────────────────────────
-function MapView({results,selIdx,selTotal,from,to,controls,padBottom,onSelect}){
+function MapView({results,selIdx,selTotal,from,to,padBottom,onSelect}){
   const cRef=useRef(null),mRef=useRef(null);
   useEffect(()=>{
     if(!cRef.current||!window.L)return;
     if(mRef.current){mRef.current.remove();mRef.current=null;}
     const mAcc='#0A9C93',mFer='#0E86C4',mGrey='#7F93A8';
-    const map=L.map(cRef.current,{zoomControl:!!controls,attributionControl:true});
+    const map=L.map(cRef.current,{zoomControl:false,attributionControl:true});
     if(map.attributionControl)map.attributionControl.setPrefix(false);
     addBaseMap(map);
     const bounds=L.latLngBounds();
@@ -1222,7 +1221,7 @@ function MapView({results,selIdx,selTotal,from,to,controls,padBottom,onSelect}){
     }
     mRef.current=map;
     return()=>{if(vTimer)clearInterval(vTimer);if(mRef.current){mRef.current.remove();mRef.current=null;}};
-  },[results,selIdx,from,to,controls]);
+  },[results,selIdx,from,to]);
   return h('div',{ref:cRef,style:{width:'100%',height:'100%'}});
 }
 
@@ -1488,24 +1487,17 @@ function PlanScreen({from,to,via,fromText,toText,viaText,fromSugs,toSugs,viaSugs
 // ── ResultsScreen ──────────────────────────────────────────────────────────
 // Map with the route overlays. On phones it sits above the bottom sheet
 // (which overlaps its lower edge); in browser mode it fills the right pane.
-function MapPane({results,selIdx,R,from,to,T,inset,full,padBottom,on}){
+function MapPane({results,selIdx,R,from,to,T,inset,padBottom,on}){
   const round={width:44,height:44,borderRadius:'50%',background:'var(--glass2)',border:'1px solid var(--border)',boxShadow:'0 2px 10px rgba(20,35,50,.18)',
     display:'flex',alignItems:'center',justifyContent:'center',cursor:'pointer',zIndex:400,position:'absolute',color:'var(--txt)'};
   return h('div',{style:{position:'absolute',inset:0,overflow:'hidden'}},
     // back to the trip list, over the map like a journey planner's detail
     inset?h('div',{onClick:()=>on('backTrips'),'data-back':'',title:T.backTrips,
       style:{...round,left:14,top:'calc(12px + env(safe-area-inset-top))',fontSize:24,fontWeight:700,paddingBottom:3}},'‹'):null,
-    // full screen on/off: top right, clear of the notch
-    h('div',{onClick:()=>on(full?'mapSmall':'mapFull'),'data-mapfull':full?'close':'open',title:full?T.mapClose:T.mapFull,
-      style:{...round,right:14,top:'calc(12px + env(safe-area-inset-top))',fontSize:full?20:18,fontWeight:700}},
-      full?'✕':h('svg',{width:18,height:18,viewBox:'0 0 18 18',fill:'none',stroke:'currentColor',strokeWidth:2,strokeLinecap:'round'},
-        h('path',{d:'M2 7V2h5M11 2h5v5M16 11v5h-5M7 16H2v-5'}))),
     // the map in its own layer, so Leaflet's panes (z-index up to 1000)
     // can never cover the buttons laid over it
     h('div',{style:{position:'absolute',inset:0,isolation:'isolate',zIndex:0}},
-      h(MapView,{results,selIdx,selTotal:R?.total,from:R?.from||from,to:R?.to||to,controls:!inset,padBottom,onSelect:i=>on('selAlt',i)})),
-    // the trip page has its own Start button; the map on its own needs one
-    R&&full?h('div',{onClick:()=>on('startNav'),'data-start':'',style:{position:'absolute',left:16,right:16,bottom:'calc(20px + env(safe-area-inset-bottom))',padding:'15px 18px',borderRadius:14,background:'var(--hdr)',color:'#fff',fontSize:16,fontWeight:700,textAlign:'center',cursor:'pointer',zIndex:400,boxShadow:'0 6px 20px rgba(20,33,61,.35)'}},'▶\uFE0E '+T.navStart):null
+      h(MapView,{results,selIdx,selTotal:R?.total,from:R?.from||from,to:R?.to||to,padBottom,onSelect:i=>on('selAlt',i)})),
   );
 }
 
@@ -1521,14 +1513,43 @@ function ResultsScreen({results,selIdx,result,mode,margin,timeMin,shared,vehicle
   // detaljer" for every leg. A new trip always opens on the map.
   const setOpen=f=>on('sheet',typeof f==='function'?f(open):f);
   const showLegs=wide||open;
-  const touch=useRef(null);
+  // The sheet follows the finger while dragged (handle or summary), then
+  // snaps open or closed: by swipe direction, else by where it was let go
+  const sheetRef=useRef(null),drg=useRef(null),closedH=useRef(0),dragged=useRef(false);
+  useEffect(()=>{if(!wide&&!open&&sheetRef.current)closedH.current=sheetRef.current.offsetHeight;});
   const drag={
-    onTouchStart:e=>{touch.current=e.touches[0].clientY;},
+    onTouchStart:e=>{
+      const el=sheetRef.current;if(!el)return;
+      // in the open sheet, a touch on the summary scrolls unless at the top
+      const sc=el.querySelector('[data-sheetscroll]');
+      if(open&&sc&&sc.scrollTop>0&&!e.currentTarget.hasAttribute('data-sheettoggle'))return;
+      const hMax=el.parentElement.clientHeight-68;
+      drg.current={y0:e.touches[0].clientY,h0:el.offsetHeight,hMin:Math.min(closedH.current||el.offsetHeight,hMax),hMax,moved:false};
+      dragged.current=false;
+    },
+    onTouchMove:e=>{
+      const d=drg.current,el=sheetRef.current;if(!d||!el)return;
+      const dy=e.touches[0].clientY-d.y0;
+      if(!d.moved&&Math.abs(dy)<6)return;
+      d.moved=true;dragged.current=true;
+      const hgt=Math.max(d.hMin-40,Math.min(d.hMax,d.h0-dy));
+      Object.assign(el.style,{transition:'none',top:'auto',maxHeight:'none',height:hgt+'px'});
+    },
     onTouchEnd:e=>{
-      if(touch.current==null)return;
-      const dy=e.changedTouches[0].clientY-touch.current;touch.current=null;
-      if(dy<-30)setOpen(true);else if(dy>30)setOpen(false);
+      const d=drg.current,el=sheetRef.current;drg.current=null;
+      if(!d||!el)return;
+      const dy=e.changedTouches[0].clientY-d.y0;
+      if(!d.moved){if(Math.abs(dy)>30)setOpen(dy<0);return;}
+      const hgt=el.offsetHeight;
+      const want=dy<-30?true:dy>30?false:hgt>(d.hMin+d.hMax)/2;
+      // glide to the snap height, then hand back to the normal layout
+      el.style.transition='height .22s ease-out';
+      el.style.height=(want?d.hMax:d.hMin)+'px';
+      setOpen(want);
+      setTimeout(()=>{if(sheetRef.current)Object.assign(sheetRef.current.style,{transition:'',top:'',maxHeight:'',height:''});},240);
+      setTimeout(()=>{dragged.current=false;},60);
     }};
+  const tap=()=>{if(!dragged.current)setOpen(o=>!o);};
   const sheetShell=wide
     ?{flex:1,minHeight:0,background:'var(--sheet)',position:'relative',display:'flex',flexDirection:'column',overflow:'hidden'}
     :{position:'absolute',left:0,right:0,bottom:0,zIndex:2,background:'var(--sheet)',borderRadius:'18px 18px 0 0',display:'flex',flexDirection:'column',overflow:'hidden',
@@ -1608,9 +1629,9 @@ function ResultsScreen({results,selIdx,result,mode,margin,timeMin,shared,vehicle
     wide?null:h('div',{style:{position:'absolute',inset:0}},
       h(MapPane,{results,selIdx,R,T,inset:true,padBottom:250,on})
     ),
-    h('div',{'data-sheet':'',style:sheetShell},
+    h('div',{'data-sheet':'',ref:sheetRef,style:sheetShell},
       // drag handle: tap or swipe to show / hide the legs
-      wide?null:h('div',{onClick:()=>setOpen(o=>!o),...drag,'data-sheettoggle':'',style:{flex:'none',padding:'9px 0 4px',cursor:'pointer',touchAction:'none'}},
+      wide?null:h('div',{onClick:tap,...drag,'data-sheettoggle':'',style:{flex:'none',padding:'12px 0 8px',cursor:'grab',touchAction:'none'}},
         h('div',{style:{width:40,height:5,borderRadius:3,background:'var(--line)',margin:'0 auto'}})),
       // side-by-side mode has no map above — back link and route on top
       wide?h('div',{style:{flex:'none',display:'flex',alignItems:'center',gap:10,padding:'calc(14px + env(safe-area-inset-top)) 18px 12px',background:'var(--hdr)',color:'#fff'}},
@@ -1618,7 +1639,7 @@ function ResultsScreen({results,selIdx,result,mode,margin,timeMin,shared,vehicle
         h('div',{style:{minWidth:0,fontSize:15,fontWeight:700,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}},
           shortPlace(R.from.name)+' → '+shortPlace(R.to.name))
       ):null,
-      h('div',{className:'scroll-hide',style:{flex:1,minHeight:0,overflowY:'auto',WebkitOverflowScrolling:'touch',padding:wide?'18px 18px 0':'6px 18px 0',display:'flex',flexDirection:'column'}},
+      h('div',{className:'scroll-hide','data-sheetscroll':'',style:{flex:1,minHeight:0,overflowY:'auto',WebkitOverflowScrolling:'touch',padding:wide?'18px 18px 0':'6px 18px 0',display:'flex',flexDirection:'column'}},
         // Summary: when to leave, when you are there, how long
         h('div',{...(wide?{}:drag),style:{display:'flex',flexDirection:'column',gap:12,paddingBottom:14,borderBottom:showLegs?'1px solid var(--border2)':'none'}},
           h('div',{style:{display:'flex',alignItems:'flex-end',justifyContent:'space-between',gap:12}},
@@ -1631,7 +1652,7 @@ function ResultsScreen({results,selIdx,result,mode,margin,timeMin,shared,vehicle
           ),
           // collapsed: the legs at a glance, and the way to the details
           showLegs?null:h(LegBadges,{R,T}),
-          wide?null:h('div',{onClick:()=>setOpen(o=>!o),'data-details':'',style:{alignSelf:'flex-start',fontSize:13.5,fontWeight:700,color:'var(--ferry)',cursor:'pointer'}},
+          wide?null:h('div',{onClick:tap,'data-details':'',style:{alignSelf:'flex-start',fontSize:13.5,fontWeight:700,color:'var(--ferry)',cursor:'pointer'}},
             open?T.hideDetails+' ▾':T.showDetails+' ▴')
         ),
         // Legs
@@ -1905,9 +1926,7 @@ function App(){
   const [logCopied,setLogCopied]=useState(false);
   useEffect(()=>{onErrorLog=setLog;return()=>{onErrorLog=null;};},[]);
   const [selectedFerry,setSelectedFerry]=useState(0);
-  const [mapFull,setMapFull]=useState(false);
   const [sheetOpen,setSheetOpen]=useState(false); // trip page: legs shown over the map
-  useEffect(()=>{setMapFull(false);},[screen]);
   const [now,setNow]=useState(nowMinutes);
   const [shared,setShared]=useState(false);
   // iPad (either way up) and desktop: list and map side by side.
@@ -2145,9 +2164,7 @@ function App(){
         break;}
       case 'vehicle':{setVehicle(data);try{localStorage.setItem('fn_vehicle',data);}catch(e){}break;}
       case 'pickDep': setAnchors(a=>({...a,[selIdx]:data}));break;
-      case 'startNav': setMapFull(false);setScreen('nav');break;
-      case 'mapFull': setMapFull(true);break;
-      case 'mapSmall': setMapFull(false);break;
+      case 'startNav': setScreen('nav');break;
       case 'applyReroute':{
         setResults(data);setSelIdx(0);setAnchors({});
         savePlan({results:data,selIdx:0,date,mode,timeMin,margin,vehicle});
@@ -2182,17 +2199,11 @@ function App(){
           h(MapPane,{results:results||EMPTY,selIdx,R:result,from,to,T,inset:false,on}))
       )
     :h('div',{style:frame},panel);
-  // The map on its own over the whole screen, from the trip or the side pane
-  const fullMap=mapFull&&!navMode&&(result||results)
-    ?h('div',{'data-fullmap':'',style:{position:'absolute',inset:0,zIndex:10,isolation:'isolate',background:'var(--bg2)'}},
-        h(MapPane,{results:results||EMPTY,selIdx,R:result,from,to,T,inset:false,full:true,on}))
-    :null;
-
   // Always the whole screen (100dvh follows the mobile browser chrome);
   // side insets keep content clear of the notch on a phone turned sideways
   return h('div',{style:{position:'fixed',inset:0,height:'100dvh',background:'var(--bg)',
       paddingLeft:'env(safe-area-inset-left)',paddingRight:'env(safe-area-inset-right)'}},
-    h('div',{style:{width:'100%',height:'100%',position:'relative',overflow:'hidden'}},inner,fullMap)
+    h('div',{style:{width:'100%',height:'100%',position:'relative',overflow:'hidden'}},inner)
   );
 }
 
