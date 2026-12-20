@@ -28,11 +28,11 @@ console.log('no tab bar:', (await p.locator('div:text-is("Avganger")').count()) 
 await openTrip(p, '2 ferger ·', { details: false });
 const open0 = await p.locator('[data-detail]').getAttribute('data-open');
 const legs0 = await p.locator('[data-legs]').count();
-const mapBox = await p.locator('[data-mapfull=open]').boundingBox();
+const noMapBtns = (await p.locator('[data-mapfull]').count()) === 0;
 const sheet = await p.locator('[data-sheet]').boundingBox();
 console.log('map first:', open0 === '0' && legs0 === 0 ? 'OK legs hidden' : 'FAIL ' + open0 + '/' + legs0,
   '| sheet', sheet && sheet.height < 844 * 0.6 && sheet.y + sheet.height >= 843 ? 'OK at the bottom, ' + Math.round(sheet.height) + 'px' : 'FAIL ' + JSON.stringify(sheet),
-  '| map button on top', mapBox && mapBox.y < 80 ? 'OK' : 'FAIL');
+  '| no full-screen button', noMapBtns ? 'OK' : 'FAIL');
 const badges = await p.locator('[data-sheet] >> text=Lavik – Oppedal').count();
 const start = await p.locator('[data-start]').isVisible();
 console.log('summary: leave', (await p.locator('[data-leave]').textContent()), '| ferry badge', badges >= 1 ? 'OK' : 'FAIL', '| Start', start ? 'OK visible' : 'FAIL');
@@ -70,6 +70,23 @@ const swiped = await p.evaluate(() => {
 });
 await p.waitForTimeout(150);
 console.log('swipe up:', swiped && (await p.locator('[data-legs]').count()) === 1 ? 'OK legs shown' : 'FAIL');
+
+// 6. a real drag: the sheet follows the finger, then snaps
+const touch = (type, y) => p.evaluate(({ type, y }) => {
+  const el = document.querySelector('[data-sheettoggle]');
+  const t = new Touch({ identifier: 1, target: el, clientX: 195, clientY: y });
+  el.dispatchEvent(new TouchEvent(type, { bubbles: true, touches: type === 'touchend' ? [] : [t], changedTouches: [t] }));
+}, { type, y });
+await p.locator('[data-details]').click(); // close
+const hClosed = (await p.locator('[data-sheet]').boundingBox()).height;
+await touch('touchstart', 600); await touch('touchmove', 560); await touch('touchmove', 480);
+const hMid = (await p.locator('[data-sheet]').boundingBox()).height;
+await touch('touchend', 470); await p.waitForTimeout(400);
+console.log('drag up:', hMid > hClosed + 80 ? 'OK follows finger' : 'FAIL ' + hClosed + '/' + hMid,
+  '|', (await p.locator('[data-legs]').count()) === 1 ? 'OK snapped open' : 'FAIL');
+await touch('touchstart', 100); await touch('touchmove', 200); await touch('touchmove', 400);
+await touch('touchend', 410); await p.waitForTimeout(400);
+console.log('drag down:', (await p.locator('[data-legs]').count()) === 0 ? 'OK snapped closed' : 'FAIL');
 
 await ctx.close(); await browser.close();
 console.log(errors.length ? 'PAGE ERRORS:\n' + errors.join('\n') : 'no page errors');

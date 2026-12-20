@@ -39,7 +39,7 @@ Testene forventer `index.html` med:
 | drive14 | Navigasjonsmodus (GPS-simulering) |
 | drive15 | Ferge 1 flytter avreise; ferge 2 varsler |
 | drive16 | Avreise kl. er presis, ingen fanelinje, iPad stående/liggende/mini + mobil liggende |
-| drive17 | Enkel reiseside (ingen chips/beste tider), kart i fullskjerm |
+| drive17 | Enkel reiseside (ingen chips/beste tider), ingen fullskjerm-/zoomknapper |
 | drive18 | Lyse farger, mørk topp |
 | drive19 | Auto-oppdatering, omruting, live fartøy, offline-plan |
 | drive20 | Tidsmodus: Nå / Innen / Kl. / Ankomst |
@@ -47,7 +47,7 @@ Testene forventer `index.html` med:
 | drive22 | Feillogg: fangst, visning, kopiering, tømming, sending til /api/log |
 | drive23 | TomTom-ruting: brukes først, får avreise-/ankomsttid, reserve uten nøkkel og ved feil |
 | drive24 | TomTom-kart + trafikklag: nøkkel fra /api/config, huskes, alltid lys stil, Kartverket i farger uten nøkkel, OSM hvis Kartverket feiler |
-| drive25 | Kartet først: ruta i fullskjerm med kort ark, «Se detaljer», sveip opp, arket huskes over rutetabellen |
+| drive25 | Kartet først: ruta i fullskjerm med kort ark, «Se detaljer», sveip opp, dra arket opp/ned, arket huskes over rutetabellen |
 | drive26 | Alternative ruter på kartet med reisetid: én etikett per rute, valgt er mørk, trykk bytter reise |
 | drive27 | Ingen oppdiktede rutetider: «rutetid ukjent» på kort og etappe, ærlige alternativer beholdes, sanntid tilbake ved neste oppdatering; Entur-vinduet starter ved midnatt norsk tid sommer og vinter |
 | drive28 | Fra etter utfylt posisjon: tømt felt fylles ikke igjen, annen start kan skrives og velges, sen GPS overskriver ikke det du skriver, «Min posisjon» i forslagene henter posisjonen |
