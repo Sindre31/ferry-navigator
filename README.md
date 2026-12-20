@@ -16,7 +16,7 @@ Norsk fergeplanlegger for bilturer. Skriv inn hvor du skal — appen finner rute
 - **Alternativene på kartet med tid** — når det finnes flere ruter, får hver rute en etikett med reisetid og antall ferger (den valgte er mørk). Etikettene plasseres der rutene skiller lag, så de ikke havner oppå hverandre. Trykk på en annen rute eller etikett for å bytte reise.
 - **Rutetabell neste døgn** — fra «Rutetider» på fergeetappen; fungerer over midnatt, morgendagens avganger merket «I MORGEN»
 - **Min posisjon** (GPS), **favoritter og nylige søk**, **delbare lenker** (hele ruten i URL-en)
-- **Laget for mobil og iPad** — fullskjerm på mobil (også liggende), og på iPad (begge veier) og PC liste til venstre og stort kart til høyre
+- **Laget for mobil og iPad** — fullskjerm på mobil (også liggende), og på iPad (begge veier) og PC liste til venstre og stort kart til høyre. Appen går alltid i fullskjerm: på Android og PC ber første trykk nettleseren om fullskjerm (uten statuslinje og adressefelt), og installert på hjemskjermen starter den i fullskjerm. På iPhone har Safari ikke fullskjerm for nettsider — legg appen på hjemskjermen
 - **Installerbar PWA** — legg til på hjemskjerm, med offline-fallback via service worker
 - Bare norsk og lyst tema — ingen innstillinger å forholde seg til
 - **Feillogg på enheten** — de 20 siste feilene listes nederst på plan-skjermen (bare når noe faktisk har feilet) og kan kopieres inn i en feilmelding

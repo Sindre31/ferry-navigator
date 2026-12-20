@@ -47,6 +47,19 @@
 <script>
 'use strict';
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+// Always full screen: browsers only allow it from a tap, so every tap while
+// not in full screen asks for it (Android/desktop; iPhone Safari has no
+// full-screen API for pages; there the app runs full screen from the home screen)
+(()=>{
+  const de=document.documentElement;
+  const req=de.requestFullscreen||de.webkitRequestFullscreen;
+  if(!req||!(document.fullscreenEnabled||document.webkitFullscreenEnabled))return;
+  const go=()=>{
+    if(document.fullscreenElement||document.webkitFullscreenElement)return;
+    try{const r=req.call(de,{navigationUI:'hide'});if(r&&r.catch)r.catch(()=>{});}catch(e){}
+  };
+  ['click','touchend','keydown'].forEach(ev=>document.addEventListener(ev,go,{capture:true,passive:true}));
+})();
 const {useState,useEffect,useRef}=React;
 const h=React.createElement;
 
