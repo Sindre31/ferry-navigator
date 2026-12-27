@@ -108,7 +108,9 @@ no:{
   trips:'Reiseforslag',searching:'Søker etter reiser…',leaveIn:m=>'Dra om '+durFmt(m),leaveNowB:'Dra nå',leavePassed:'Avreise passert',
   whenNow:'Dra nå',whenLeave:t=>'Dra kl. '+t,whenArrive:t=>'Fremme kl. '+t,whenBy:t=>'Dra innen kl. '+t,tomorrowW:'i morgen',
   bufferShort:m=>'Buffer '+m+' min',backTrips:'Reiseforslag',ferryAt:(n,t)=>n+' '+t,alertShort:'Avvik',
-  noFerryCard:'Kjør hele veien',fillHint:'Skriv inn hvor du skal. Vi starter fra der du er, og finner reisen med fergene for deg.',
+  noFerryCard:'Kjør hele veien',fillHint:'Skriv inn hvor du skal, eller velg stedet på kartet. Vi starter fra der du er, og finner reisen med fergene for deg.',
+  pickOnMap:'Velg på kart',pickHint:'Trykk på kartet for å velge fra eller til',pickNext:n=>'Fra '+n+' · trykk der du skal',
+  pickFrom:'Reis herfra',pickTo:'Reis hit',pickBusy:'Finner stedet…',pickPoint:(lat,lon)=>'Punkt '+lat.toFixed(3)+'° N '+lon.toFixed(3)+'° Ø',pickNoAddr:'Fant ingen adresse her. Ruta bruker nærmeste vei.',seeTrips:'Se reiser',
   depart:'Avreise',drive:'Kjør',ferryW:'Ferge',minBuffer:'min buffer',minCrossing:'min overfart',quayArr:'På kaia',
   thenDrive:'Kjør videre',arriveT:'Ankomst',done:'',
   fareEst:'Fergetakst · estimat',
@@ -809,6 +811,13 @@ async function reverseAddress(lat,lon){
   }catch(e){return null;}
 }
 
+// Name for a point tapped on the map: the nearest address, else (sea,
+// mountain, no network, slow answer) its coordinates
+function placeName(lat,lon,T){
+  return Promise.race([reverseAddress(lat,lon),new Promise(res=>setTimeout(()=>res(null),3000))])
+    .then(n=>n||T.pickPoint(lat,lon));
+}
+
 // ── route planner ──────────────────────────────────────────────────────────
 function shortPlace(n){return(n||'').split(',')[0];}
 function tomorrowOslo(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Oslo'}).format(new Date(Date.now()+864e5));}
@@ -1161,8 +1170,11 @@ function routeLabelHtml(R,i,sel,T){
 }
 
 // ── MapView ────────────────────────────────────────────────────────────────
-function MapView({results,selIdx,selTotal,from,to,padBottom,onSelect}){
-  const cRef=useRef(null),mRef=useRef(null);
+// onPick(point) is called for a tap (or long press) on the map itself; pin is
+// the point being asked about. With keepView set, the next rebuild without a
+// route stays where the user was looking.
+function MapView({results,selIdx,selTotal,from,to,padBottom,onSelect,pin,pinPad,onPick,keepView}){
+  const cRef=useRef(null),mRef=useRef(null),viewRef=useRef(null);
   useEffect(()=>{
     if(!cRef.current||!window.L)return;
     if(mRef.current){mRef.current.remove();mRef.current=null;}
@@ -1176,8 +1188,9 @@ function MapView({results,selIdx,selTotal,from,to,padBottom,onSelect}){
     results.forEach((R,i)=>{
       if(i===selIdx||!R.osrmRoute?.geometry)return;
       const ll=R.osrmRoute.geometry.coordinates.map(c=>[c[1],c[0]]);
-      const pl=L.polyline(ll,{color:mGrey,weight:6,opacity:.8}).addTo(map);
-      L.polyline(ll,{color:'#000',weight:22,opacity:0}).addTo(map).on('click',()=>onSelect(i));
+      // a tap on the line switches route and is not also a tap on the map
+      const pl=L.polyline(ll,{color:mGrey,weight:6,opacity:.8,bubblingMouseEvents:false}).addTo(map);
+      L.polyline(ll,{color:'#000',weight:22,opacity:0,bubblingMouseEvents:false}).addTo(map).on('click',()=>onSelect(i));
       pl.on('click',()=>onSelect(i));
       bounds.extend(pl.getBounds());
     });
@@ -1215,9 +1228,22 @@ function MapView({results,selIdx,selTotal,from,to,padBottom,onSelect}){
     // browser-mode preview before a route exists: one endpoint → zoom to it,
     // none → frame the country
     const lone=!results.length&&!!from!==!!to?(from||to):null;
-    if(lone)map.setView([lone.lat,lone.lon],9);
+    const kept=keepView.current&&!results.length?viewRef.current:null;
+    keepView.current=false;
+    if(kept)map.setView(kept.c,kept.z);
+    else if(lone)map.setView([lone.lat,lone.lon],9);
     else if(bounds.isValid())map.fitBounds(bounds,padBottom?{paddingTopLeft:[28,72],paddingBottomRight:[28,padBottom+24]}:{padding:[28,28]});
     else map.setView([64.2,12.5],4);
+    // the short wait lets a double tap zoom without also picking a place
+    let tapT=null;
+    if(map.on){
+      map.on('click contextmenu',e=>{
+        clearTimeout(tapT);
+        const at=e.latlng.wrap();
+        tapT=setTimeout(()=>onPick({lat:at.lat,lon:at.lng}),250);
+      });
+      map.on('dblclick',()=>clearTimeout(tapT));
+    }
     // live ferry vessels on the selected route's crossings
     let vessels=[],vTimer=null;
     const bbox=ferryBBox(sel?.osrmSteps);
@@ -1234,8 +1260,25 @@ function MapView({results,selIdx,selTotal,from,to,padBottom,onSelect}){
       vTimer=setInterval(draw,20000);
     }
     mRef.current=map;
-    return()=>{if(vTimer)clearInterval(vTimer);if(mRef.current){mRef.current.remove();mRef.current=null;}};
+    return()=>{
+      if(vTimer)clearInterval(vTimer);
+      clearTimeout(tapT);
+      if(mRef.current){
+        if(map.getCenter)viewRef.current={c:map.getCenter(),z:map.getZoom()};
+        mRef.current.remove();mRef.current=null;
+      }
+    };
   },[results,selIdx,from,to]);
+  // The pin, redrawn when the map above is rebuilt; moved clear of the card
+  useEffect(()=>{
+    const map=mRef.current;
+    if(!map||!pin)return;
+    const m=L.marker([pin.lat,pin.lon],{zIndexOffset:1200,interactive:false,keyboard:false,
+      icon:L.divIcon({className:'',iconSize:[30,40],iconAnchor:[15,39],
+        html:'<svg data-pin width="30" height="40" viewBox="0 0 30 40" style="display:block;filter:drop-shadow(0 2px 3px rgba(20,33,61,.35));"><path d="M15 39C15 39 28 24 28 14A13 13 0 0 0 2 14C2 24 15 39 15 39Z" fill="#14213D" stroke="#fff" stroke-width="2"/><circle cx="15" cy="14" r="5" fill="#fff"/></svg>'})}).addTo(map);
+    if(map.panInside)map.panInside([pin.lat,pin.lon],{paddingTopLeft:[30,pinPad[0]],paddingBottomRight:[30,pinPad[1]]});
+    return()=>m.remove();
+  },[pin?.lat,pin?.lon,results,selIdx,from,to]);
   return h('div',{ref:cRef,style:{width:'100%',height:'100%'}});
 }
 
@@ -1331,7 +1374,7 @@ function TripCard({R,date,now,T,sel,onOpen}){
 function shortFerry(n){return String(n||'').replace(/ ferjekai| fergekai| ferjeleie/gi,'');}
 
 // ── PlanScreen: search on top, trip suggestions below ──────────────────────
-function PlanScreen({from,to,via,fromText,toText,viaText,fromSugs,toSugs,viaSugs,showVia,date,mode,timeMin,margin,now,loading,error,gkeyFault,log,logCopied,recents,geoLoading,results,selIdx,fresh,wantKey,haveKey,errKey,T,lang,on}){
+function PlanScreen({from,to,via,fromText,toText,viaText,fromSugs,toSugs,viaSugs,showVia,date,mode,timeMin,margin,now,loading,error,gkeyFault,log,logCopied,recents,geoLoading,results,selIdx,fresh,wantKey,haveKey,errKey,wide,T,lang,on}){
   const [logOpen,setLogOpen]=useState(false);
   const [opt,setOpt]=useState(null); // which option panel is open: 'when' | 'buffer'
   const [fromFocus,setFromFocus]=useState(false);
@@ -1401,9 +1444,13 @@ function PlanScreen({from,to,via,fromText,toText,viaText,fromSugs,toSugs,viaSugs
         ),
         !showVia&&!fromSugs.length&&!toSugs.length&&h('div',{onClick:()=>on('swap'),style:{position:'absolute',right:16,top:'50%',transform:'translateY(-50%)',width:40,height:40,borderRadius:'50%',background:'var(--bg)',border:'1px solid var(--border)',display:'flex',alignItems:'center',justifyContent:'center',color:'var(--icon)',fontSize:16,cursor:'pointer',zIndex:2}},'⇅')
       ),
-      // When + buffer: one line of chips, each opens its settings below
-      h('div',{className:'scroll-hide',style:{display:'flex',gap:8,overflowX:'auto'}},
-        chip('when','🕒 '+whenLabel)
+      // When + buffer (opens its settings below), and the map to pick places
+      // on. Side by side the map is already there, so no button for it.
+      h('div',{style:{display:'flex',gap:8,flexWrap:'wrap'}},
+        chip('when','🕒 '+whenLabel),
+        wide?null:h('div',{onClick:()=>on('pickMap'),'data-pickmap':'',
+          style:{display:'inline-flex',alignItems:'center',padding:'10px 15px',borderRadius:30,cursor:'pointer',whiteSpace:'nowrap',
+            fontSize:14,fontWeight:700,background:'rgba(255,255,255,.12)',color:'#fff',border:'1px solid rgba(255,255,255,.22)'}},'📍 '+T.pickOnMap)
       )
     ),
     h('div',{style:{padding:'14px 16px 0',display:'flex',flexDirection:'column',gap:12}},
@@ -1501,17 +1548,59 @@ function PlanScreen({from,to,via,fromText,toText,viaText,fromSugs,toSugs,viaSugs
 // ── ResultsScreen ──────────────────────────────────────────────────────────
 // Map with the route overlays. On phones it sits above the bottom sheet
 // (which overlaps its lower edge); in browser mode it fills the right pane.
-function MapPane({results,selIdx,R,from,to,T,inset,padBottom,on}){
+// A tap anywhere on it asks whether to travel from or to that place. picker:
+// the phone's full-screen map for just that, before there is a route.
+function MapPane({results,selIdx,R,from,to,T,inset,picker,padBottom,on}){
+  const [pick,setPick]=useState(null); // the tapped point; its name arrives a moment later
+  const [end,setEnd]=useState(null); // 'from' | 'to' once chosen
+  const [fromPicked,setFromPicked]=useState(false);
+  const keepView=useRef(false);
+  useEffect(()=>{
+    if(!pick||pick.name)return;
+    let gone=false;
+    placeName(pick.lat,pick.lon,T).then(name=>{if(!gone)setPick({...pick,name});});
+    return()=>{gone=true;};
+  },[pick]);
+  // the choice waits for the name, so a quick tap on a button is never lost
+  useEffect(()=>{
+    if(!end||!pick?.name)return;
+    keepView.current=true;
+    if(end==='from')setFromPicked(true);
+    setPick(null);setEnd(null);
+    on('pickPlace',{end,place:pick});
+  },[end,pick]);
   const round={width:44,height:44,borderRadius:'50%',background:'var(--glass2)',border:'1px solid var(--border)',boxShadow:'0 2px 10px rgba(20,35,50,.18)',
     display:'flex',alignItems:'center',justifyContent:'center',cursor:'pointer',zIndex:400,position:'absolute',color:'var(--txt)'};
+  const btn=(key,label,solid)=>h('div',{onClick:()=>setEnd(key),['data-pick'+key]:'',
+    style:{flex:1,textAlign:'center',padding:'13px 8px',borderRadius:12,fontSize:15,fontWeight:700,cursor:'pointer',whiteSpace:'nowrap',
+      background:solid?'var(--hdr)':'var(--chip)',color:solid?'#fff':'var(--txt)',opacity:end&&end!==key?.4:1}},label);
+  // over the trip sheet there is no room at the bottom: the card goes on top
+  const onTop=inset&&!picker,safeTop='calc(12px + env(safe-area-inset-top))';
+  const atFoot={left:14,right:14,bottom:'calc(28px + env(safe-area-inset-bottom))',maxWidth:420,margin:'0 auto'};
+  const hint=!(picker||(!results.length&&!(from&&to)))?null:from&&(!to||fromPicked)?T.pickNext(shortPlace(from.name)):T.pickHint;
   return h('div',{style:{position:'absolute',inset:0,overflow:'hidden'}},
     // back to the trip list, over the map like a journey planner's detail
     inset?h('div',{onClick:()=>on('backTrips'),'data-back':'',title:T.backTrips,
-      style:{...round,left:14,top:'calc(12px + env(safe-area-inset-top))',fontSize:24,fontWeight:700,paddingBottom:3}},'‹'):null,
+      style:{...round,left:14,top:safeTop,fontSize:24,fontWeight:700,paddingBottom:3}},'‹'):null,
     // the map in its own layer, so Leaflet's panes (z-index up to 1000)
     // can never cover the buttons laid over it
     h('div',{style:{position:'absolute',inset:0,isolation:'isolate',zIndex:0}},
-      h(MapView,{results,selIdx,selTotal:R?.total,from:R?.from||from,to:R?.to||to,padBottom,onSelect:i=>on('selAlt',i)})),
+      h(MapView,{results,selIdx,selTotal:R?.total,from:R?.from||from,to:R?.to||to,padBottom,onSelect:i=>on('selAlt',i),
+        pin:pick,pinPad:onTop?[190,(padBottom||0)+16]:[110,190],keepView,onPick:at=>{setEnd(null);setPick({...at,name:null});}})),
+    hint&&h('div',{style:{position:'absolute',zIndex:1,left:inset?70:14,right:14,top:safeTop,display:'flex',justifyContent:inset?'flex-start':'center',pointerEvents:'none'}},
+      h('div',{'data-pickhint':'',style:{minHeight:44,display:'flex',alignItems:'center',padding:'8px 16px',borderRadius:22,background:'var(--glass2)',border:'1px solid var(--border)',
+        boxShadow:'0 2px 10px rgba(20,35,50,.18)',fontSize:14,fontWeight:600,lineHeight:1.25}},hint)),
+    pick&&h('div',{'data-pickcard':'',style:{position:'absolute',zIndex:1,background:PANEL,borderRadius:16,padding:'12px 14px 14px',boxShadow:'0 6px 24px rgba(20,33,61,.22)',
+        ...(onTop?{left:70,right:14,top:safeTop,maxWidth:420}:atFoot)}},
+      h('div',{style:{display:'flex',alignItems:'center',gap:10,marginBottom:10}},
+        h('div',{'data-pickname':'',style:{flex:1,minWidth:0,fontSize:15,fontWeight:700,color:pick.name?'var(--txt)':MUT,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}},pick.name||T.pickBusy),
+        h('div',{onClick:()=>{setPick(null);setEnd(null);},'data-pickclose':'',style:{flex:'none',width:32,height:32,margin:'-4px -6px -4px 0',display:'flex',alignItems:'center',justifyContent:'center',color:MUT,fontSize:14,cursor:'pointer'}},'✕')),
+      pick.name===T.pickPoint(pick.lat,pick.lon)?h('div',{'data-picknoaddr':'',style:{fontSize:12.5,color:MUT,lineHeight:1.35,margin:'-4px 0 10px'}},T.pickNoAddr):null,
+      h('div',{style:{display:'flex',gap:8}},btn('from',T.pickFrom),btn('to',T.pickTo,true))),
+    // a new start with the old destination still set: done, or tap a new one
+    picker&&fromPicked&&to&&!pick?h('div',{onClick:()=>on('backTrips'),'data-seetrips':'',
+      style:{position:'absolute',zIndex:1,...atFoot,textAlign:'center',padding:'15px 18px',borderRadius:14,background:'var(--hdr)',color:'#fff',fontSize:15,fontWeight:700,cursor:'pointer',boxShadow:'0 6px 24px rgba(20,33,61,.22)'}},
+      T.seeTrips):null
   );
 }
 
@@ -2097,13 +2186,18 @@ function App(){
   const result=useMemo(()=>baseResult&&anchor?rescheduleResult(baseResult,anchor,margin,STR[lang],mode):baseResult,
     [baseResult,anchor,margin,lang,mode]);
 
+  const picking=screen==='pick';
+  // turned to side by side, the map is on screen anyway
+  useEffect(()=>{if(wide&&picking)setScreen('plan');},[wide,picking]);
+
   const ptKey=x=>x?(+x.lat).toFixed(4)+','+(+x.lon).toFixed(4):'';
   const wantKey=from&&to?[ptKey(from),ptKey(to),ptKey(via),mode,mode==='now'?'':date+'@'+timeMin,margin].join('|'):'';
   useEffect(()=>{
-    if(!wantKey||wantKey===resultsKey||wantKey===errKey)return;
+    // on the phone's pick map the choice may not be finished: search afterwards
+    if(!wantKey||wantKey===resultsKey||wantKey===errKey||picking)return;
     const id=setTimeout(()=>runPlan(from,to,via),250);
     return()=>clearTimeout(id);
-  },[wantKey,resultsKey,errKey]);
+  },[wantKey,resultsKey,errKey,picking]);
 
   // Like Ruter: the trip starts where you are. Pick a destination with Fra
   // left empty and the app asks for your position once for that destination.
@@ -2162,6 +2256,18 @@ function App(){
       case 'toText': setToText(data);setTo(null);break;
       case 'selectFrom': geoSeq.current++;setFrom(data);setFromText(data.name);setFromSugs([]);break;
       case 'selectTo': setTo(data);setToText(data.name);setToSugs([]);break;
+      case 'pickMap': setScreen('pick');break;
+      // A place chosen on the map. The old route belongs to other places, and
+      // so does a search still under way. A destination completes the choice;
+      // after a start, the phone's map stays open for the destination.
+      case 'pickPlace':{
+        const {end,place}=data;
+        if(end==='from'){geoSeq.current++;setFrom(place);setFromText(place.name);setFromSugs([]);}
+        else{setTo(place);setToText(place.name);setToSugs([]);}
+        searchSeq.current++;setLoading(false);
+        setResults(null);setResultsKey(null);setSelIdx(0);setAnchors({});
+        if(end==='to'||!picking)setScreen('plan');
+        break;}
       case 'viaText': setViaText(data);setVia(null);break;
       case 'selectVia': setVia(data);setViaText(data.name);setViaSugs([]);break;
       case 'addVia': setShowVia(true);break;
@@ -2251,7 +2357,8 @@ function App(){
   const split=wide&&!navMode;
 
   const panel=[
-    screen==='plan'&&h(PlanScreen,{key:'plan',from,to,via,fromText,toText,viaText,fromSugs,toSugs,viaSugs,showVia,date,mode,timeMin,margin,now,loading,error,gkeyFault,log,logCopied,recents,geoLoading,results,selIdx,fresh:resultsKey===wantKey,wantKey,haveKey:resultsKey,errKey,T,lang,on}),
+    screen==='plan'&&h(PlanScreen,{key:'plan',from,to,via,fromText,toText,viaText,fromSugs,toSugs,viaSugs,showVia,date,mode,timeMin,margin,now,loading,error,gkeyFault,log,logCopied,recents,geoLoading,results,selIdx,fresh:resultsKey===wantKey,wantKey,haveKey:resultsKey,errKey,wide:split,T,lang,on}),
+    picking&&!split&&h(MapPane,{key:'pick',results:EMPTY,selIdx:0,from,to,T,inset:true,picker:true,on}),
     screen==='results'&&result&&h(ResultsScreen,{key:'res',results,selIdx,result,mode,margin,timeMin,shared,vehicle,T,lang,wide:split,open:sheetOpen,on}),
     screen==='timetable'&&result&&h(TimetableScreen,{key:'tt',result,selectedFerry,now,T,lang,on}),
     navMode&&h(NavScreen,{key:'nav',R:result,now,margin,lang,T,on})
