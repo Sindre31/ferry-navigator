@@ -13,7 +13,7 @@ python3 -m http.server 8741 &
 node tests/driveN.mjs
 ```
 
-Søkeskjermen planlegger av seg selv (ingen «Finn rute»-knapp) og viser reiseforslag; et trykk åpner en reise på kartet, og «Se detaljer» drar opp etappene. Felles steg for dette ligger i `tests/ui.mjs` (`search`, `trips`, `openTrip`, `openDetails`, `toSearch`, `when`, `buffer`) — bruk dem i nye tester. `openTrip` åpner detaljene selv; send `{ details: false }` for å bli stående på kartet.
+Søkeskjermen søker først når «Søk» (`[data-search]`) trykkes (`trips` i `ui.mjs` trykker selv), og viser da reiseforslag; et trykk åpner en reise på kartet, og «Se detaljer» drar opp etappene. Felles steg for dette ligger i `tests/ui.mjs` (`search`, `trips`, `openTrip`, `openDetails`, `toSearch`, `when`, `buffer`) — bruk dem i nye tester. `openTrip` åpner detaljene selv; send `{ details: false }` for å bli stående på kartet.
 
 Testene finner elementene via `data-`-attributter, ikke inline-stiler: `[data-leave]` (avreisetiden), `[data-steptime]`, `[data-dep]`/`[data-deps]` (avgangsvalg, `data-sel="1"` er valgt), `[data-tt]` (Rutetider), `[data-ferryleg]`, `[data-place]`, `[data-start]`, `[data-back]`, `[data-sheet]`, `[data-details]`.
 
