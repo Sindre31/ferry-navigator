@@ -2093,9 +2093,18 @@ function App(){
   // Phones, also turned sideways, get one full-screen column.
   const [wide,setWide]=useState(()=>window.matchMedia(WIDE_MQ).matches);
   useEffect(()=>{
-    const mq=window.matchMedia(WIDE_MQ),f=e=>setWide(e.matches);
+    // The on-screen keyboard can shrink the window below the height limit.
+    // Going narrow then would rebuild the search screen and drop the field
+    // being typed in, so while a text field has focus only width decides.
+    const mq=window.matchMedia(WIDE_MQ),mqW=window.matchMedia('(min-width:700px)');
+    const typing=()=>{const a=document.activeElement;return !!a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA');};
+    let t=null;
+    const f=()=>setWide(w=>mq.matches||(w&&typing()&&mqW.matches));
+    // after the field is left, wait for the keyboard to be gone before looking again
+    const later=()=>{clearTimeout(t);t=setTimeout(f,400);};
     mq.addEventListener('change',f);
-    return()=>mq.removeEventListener('change',f);
+    document.addEventListener('focusout',later);
+    return()=>{clearTimeout(t);mq.removeEventListener('change',f);document.removeEventListener('focusout',later);};
   },[]);
 
   useEffect(()=>{const id=setInterval(()=>setNow(nowMinutes()),60000);return()=>clearInterval(id);},[]);
