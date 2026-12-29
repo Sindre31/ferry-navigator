@@ -613,6 +613,13 @@ function tomtomTime({date,timeMin,mode}={}){
   return{departAt:stamp};
 }
 // null = TomTom could not answer (fall back); [] = it answered "no route"
+// TomTom allows only a few requests a second: start them 250 ms apart
+let tomtomNext=0;
+function tomtomSlot(){
+  const now=Date.now(),at=Math.max(now,tomtomNext);
+  tomtomNext=at+250;
+  return at>now?new Promise(res=>setTimeout(res,at-now)):Promise.resolve();
+}
 async function fetchTomTom(points,{alt,avoid,time}={}){
   if(tomtomFault)return null;
   const p=new URLSearchParams({locs:points.map(q=>(+q.lat).toFixed(6)+','+(+q.lon).toFixed(6)).join(':')});
@@ -620,18 +627,24 @@ async function fetchTomTom(points,{alt,avoid,time}={}){
   if(avoid)p.set('avoid',avoid);
   for(const[k,v]of Object.entries(time||{departAt:'now'}))p.set(k,v);
   let r,d;
-  // not fetchRetry: a 503 here means "not set up", not "try again"
-  for(let i=0;i<2;i++){
+  // not fetchRetry: a 503 here means "not set up", not "try again".
+  // A 429 is usually TomTom's requests-per-second limit (a search sends
+  // several at once), which clears in a second: wait and ask again. Only a
+  // 429 that stays is a used-up quota, and switches TomTom off.
+  for(let i=0;i<4;i++){
     try{
+      await tomtomSlot();
       r=await fetch(TOMTOM_URL+'?'+p.toString());
       d=await r.json().catch(()=>null);
-      if(r.status!==502)break;
+      if(r.status!==502&&r.status!==429)break;
+      if(r.status===502&&i)break;
     }catch(e){if(i)return logError('ruting (TomTom)',e),null;}
-    await new Promise(res=>setTimeout(res,500));
+    if(tomtomFault)return null;
+    await new Promise(res=>setTimeout(res,r&&r.status===429?1200*(i+1):500));
   }
   if(!r)return null;
   if(r.status===503||r.status===404||r.status===405){noteTomTomFault('nokey');return null;}
-  if(r.status===429){noteTomTomFault('quota');return null;}
+  if(r.status===429){noteTomTomFault('quota');logError('ruting (TomTom)',new Error('HTTP 429, bruker reserveruting'));return null;}
   if(!r.ok||!d){logError('ruting (TomTom)',new Error('HTTP '+r.status));return null;}
   if(d.code==='NoRoute')return [];
   for(const rt of(d.routes||[])){
