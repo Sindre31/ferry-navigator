@@ -1128,6 +1128,7 @@ function addBaseMap(map){
     guard();
     layers.forEach(l=>l.addTo(map));
   });
+  return()=>{gone=true;}; // for a map removed before it ever got a view (no 'unload')
 }
 
 // Where to put each route's time label: the point (in the middle 60 % of
@@ -1181,7 +1182,7 @@ function MapView({results,selIdx,selTotal,from,to,padBottom,onSelect,pin,pinPad,
     const mAcc='#0A9C93',mFer='#0E86C4',mGrey='#7F93A8';
     const map=L.map(cRef.current,{zoomControl:false,attributionControl:true});
     if(map.attributionControl)map.attributionControl.setPrefix(false);
-    addBaseMap(map);
+    const dropBase=addBaseMap(map);
     const bounds=L.latLngBounds();
     // Unselected alternatives first: grey, tap to switch (a wide invisible
     // line under each makes them easy to hit with a finger)
@@ -1245,12 +1246,14 @@ function MapView({results,selIdx,selTotal,from,to,padBottom,onSelect,pin,pinPad,
       map.on('dblclick',()=>clearTimeout(tapT));
     }
     // live ferry vessels on the selected route's crossings
-    let vessels=[],vTimer=null;
+    // a draw still waiting on its fetch must not add to this map once it is
+    // removed (mRef may already hold the next one), so each build has its own flag
+    let vessels=[],vTimer=null,dead=false;
     const bbox=ferryBBox(sel?.osrmSteps);
     if(bbox){
       const draw=async()=>{
         const vs=vesselsOnRoute(await fetchVessels(bbox),sel?.osrmSteps);
-        if(!mRef.current)return;
+        if(dead)return;
         vessels.forEach(mk2=>{try{map.removeLayer(mk2);}catch(e){}});
         vessels=vs.map(v=>L.marker([v.location.latitude,v.location.longitude],{zIndexOffset:900,
           icon:L.divIcon({className:'',iconSize:[22,22],iconAnchor:[11,11],
@@ -1261,6 +1264,7 @@ function MapView({results,selIdx,selTotal,from,to,padBottom,onSelect,pin,pinPad,
     }
     mRef.current=map;
     return()=>{
+      dead=true;dropBase();
       if(vTimer)clearInterval(vTimer);
       clearTimeout(tapT);
       if(mRef.current){
@@ -1872,7 +1876,7 @@ function NavScreen({R,now,margin,lang,T,on}){
     const mAcc='#0A9C93',mFer='#0E86C4';
     const map=L.map(cRef.current,{zoomControl:false,attributionControl:true});
     if(map.attributionControl)map.attributionControl.setPrefix(false);
-    addBaseMap(map);
+    const dropBase=addBaseMap(map);
     const bounds=L.latLngBounds();
     for(const st of R.osrmSteps||[]){
       if(!st.geometry?.coordinates?.length)continue;
@@ -1885,12 +1889,14 @@ function NavScreen({R,now,margin,lang,T,on}){
     if(R.to)L.marker([R.to.lat,R.to.lon],{icon:L.divIcon({html:`<div style="width:15px;height:15px;border-radius:50%;background:${ACC};border:3px solid var(--bg);"></div>`,className:'',iconSize:[15,15],iconAnchor:[7,7]})}).addTo(map);
     if(bounds.isValid()){progRef.current=true;map.fitBounds(bounds,{padding:[40,40]});progRef.current=false;}
     // live ferry vessels on the crossings, refreshed every 20 s
-    let vessels=[],vTimer=null;
+    // a draw still waiting on its fetch must not add to this map once it is
+    // removed (mRef may already hold the next one), so each build has its own flag
+    let vessels=[],vTimer=null,dead=false;
     const bbox=ferryBBox(R.osrmSteps);
     if(bbox){
       const draw=async()=>{
         const vs=vesselsOnRoute(await fetchVessels(bbox),R.osrmSteps);
-        if(!mRef.current)return;
+        if(dead)return;
         vessels.forEach(m=>{try{map.removeLayer(m);}catch(e){}});
         vessels=vs.map(v=>L.marker([v.location.latitude,v.location.longitude],{zIndexOffset:900,
           icon:L.divIcon({className:'',iconSize:[26,26],iconAnchor:[13,13],
@@ -1931,7 +1937,7 @@ function NavScreen({R,now,margin,lang,T,on}){
       el.removeEventListener('pointerdown',onPDown,cap);window.removeEventListener('pointerup',onPUp,cap);window.removeEventListener('pointercancel',onPUp,cap);
       el.removeEventListener('touchstart',onTStart,cap);window.removeEventListener('touchend',onTEnd,cap);window.removeEventListener('touchcancel',onTEnd,cap);
       el.removeEventListener('wheel',onWheel,cap);};
-    return()=>{if(vTimer)clearInterval(vTimer);clearTimeout(idleRef.current);unlisten();
+    return()=>{dead=true;dropBase();if(vTimer)clearInterval(vTimer);clearTimeout(idleRef.current);unlisten();
       map.remove();mRef.current=null;meRef.current=null;};
     // rebuilt only when the route itself changes (a reroute) — not when the
     // timetable refresh hands over a new trip object with the same roads
