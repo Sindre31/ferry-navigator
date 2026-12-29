@@ -109,7 +109,7 @@ no:{
   crossingL:m=>'Kryssing '+m+' min',next24:'Neste døgn',yourFerryMarked:'Din ferge markert',
   yourFerry:'DIN FERGE',cancelledB:'INNSTILT',tomorrow:'I MORGEN',
   noDeps:'Ingen avganger i dette tidsrommet',liveData:'LIVE RUTEDATA',
-  trips:'Reiseforslag',searching:'Søker etter reiser…',leaveIn:m=>'Dra om '+durFmt(m),leaveNowB:'Dra nå',leavePassed:'Avreise passert',
+  trips:'Reiseforslag',searching:'Søker etter reiser…',searchBtn:'Søk',searchBusy:'Søker…',searchHint:'Trykk Søk for å finne reiser.',searchStale:'Trykk Søk for å oppdatere reisene.',leaveIn:m=>'Dra om '+durFmt(m),leaveNowB:'Dra nå',leavePassed:'Avreise passert',
   whenNow:'Dra nå',whenLeave:t=>'Dra kl. '+t,whenArrive:t=>'Fremme kl. '+t,whenBy:t=>'Dra innen kl. '+t,tomorrowW:'i morgen',
   bufferShort:m=>'Buffer '+m+' min',backTrips:'Reiseforslag',ferryAt:(n,t)=>n+' '+t,alertShort:'Avvik',
   noFerryCard:'Kjør hele veien',fillHint:'Skriv inn hvor du skal, eller velg stedet på kartet. Vi starter fra der du er, og finner reisen med fergene for deg.',
@@ -1472,7 +1472,11 @@ function PlanScreen({from,to,via,fromText,toText,viaText,fromSugs,toSugs,viaSugs
         wide?null:h('div',{onClick:()=>on('pickMap'),'data-pickmap':'',
           style:{display:'inline-flex',alignItems:'center',padding:'10px 15px',borderRadius:30,cursor:'pointer',whiteSpace:'nowrap',
             fontSize:14,fontWeight:700,background:'rgba(255,255,255,.12)',color:'#fff',border:'1px solid rgba(255,255,255,.22)'}},'📍 '+T.pickOnMap)
-      )
+      ),
+      // Nothing is searched until this is pressed
+      ready&&h('div',{onClick:loading?undefined:()=>on('findRoute'),'data-search':'','data-busy':loading?'1':null,role:'button',
+        style:{textAlign:'center',padding:'14px 16px',borderRadius:14,fontSize:16,fontWeight:800,cursor:loading?'default':'pointer',
+          background:ACC,color:'var(--onacc)',opacity:loading?.6:1}},loading?T.searchBusy:T.searchBtn)
     ),
     h('div',{style:{padding:'14px 16px 0',display:'flex',flexDirection:'column',gap:12}},
       opt==='when'&&h('div',{style:{background:PANEL,borderRadius:16,padding:'14px 16px',display:'flex',flexDirection:'column',gap:12}},
@@ -1517,19 +1521,22 @@ function PlanScreen({from,to,via,fromText,toText,viaText,fromSugs,toSugs,viaSugs
         h('span',{style:{flex:1}},T.gkeyWarn(gkeyFault==='quota'?T.gkeyQuota:gkeyFault==='load'?T.gkeyLoad:T.gkeyKey)),
         h('span',{style:{flex:'none',opacity:.7}},'✕')
       ),
-      // Trip suggestions — they follow the inputs; the data attributes say
-      // which inputs the list on screen belongs to
+      // Trip suggestions — searched for when Søk is pressed; the data
+      // attributes say whether the list on screen answers the inputs
       ready&&state!=='error'&&h('div',{'data-trips':'','data-state':state,
           style:{display:'flex',flexDirection:'column',gap:10,paddingTop:2}},
         h('div',{style:{display:'flex',alignItems:'center',justifyContent:'space-between'}},
-          h('div',{style:{fontSize:12,color:MUT,letterSpacing:'.06em',textTransform:'uppercase',fontWeight:700}},T.trips),
-          state==='loading'||state==='pending'?h('div',{style:{fontSize:12,color:ACC,fontWeight:600}},T.searching):null
+          showTrips||state==='loading'?h('div',{style:{fontSize:12,color:MUT,letterSpacing:'.06em',textTransform:'uppercase',fontWeight:700}},T.trips):null,
+          state==='loading'?h('div',{style:{fontSize:12,color:ACC,fontWeight:600}},T.searching):null
         ),
         showTrips
           ?h('div',{style:{display:'flex',flexDirection:'column',gap:10,opacity:fresh?1:.5,transition:'opacity .2s'}},
               results.map((R,i)=>h(TripCard,{key:i,R,date,now,T,sel:i===selIdx&&fresh,onOpen:()=>on('openTrip',i)})))
-          :h('div',{style:{display:'flex',flexDirection:'column',gap:10}},
+          :state==='loading'
+            ?h('div',{style:{display:'flex',flexDirection:'column',gap:10}},
               [0,1,2].map(i=>h('div',{key:i,style:{height:118,borderRadius:14,background:PANEL,opacity:.7-i*.18}})))
+            :null,
+        state==='pending'?h('div',{'data-searchhint':'',style:{fontSize:13,color:MUT,lineHeight:1.5,padding:'2px 4px'}},showTrips?T.searchStale:T.searchHint):null
       ),
       // Recents / favorites while there is nothing to show yet
       !ready&&(recents.length>0
@@ -2097,7 +2104,7 @@ function App(){
   const [error,setError]=useState(null);
   const [resultsKey,setResultsKey]=useState(null); // the inputs the results on screen answer
   const [errKey,setErrKey]=useState(null); // the inputs the last failed search was for
-  const searchSeq=useRef(0),openFirst=useRef(false);
+  const searchSeq=useRef(0),openFirst=useRef(false),autoGo=useRef(false);
   const [gkeyFault,setGkeyFault]=useState(null); // Google refused; running on OSRM
   const [log,setLog]=useState(errorLog);
   const [logCopied,setLogCopied]=useState(false);
@@ -2190,7 +2197,7 @@ function App(){
     const sDate=s.mode==='now'?todayOslo():s.date;
     setDate(sDate);setMode(s.mode);setTimeMin(sTime);setMargin(s.margin);setVehicle(s.vehicle);
     // the search runs as for any from/to; a shared link opens its first trip
-    openFirst.current=true;
+    openFirst.current=true;autoGo.current=true;
   },[]);
 
   useEffect(()=>{
@@ -2226,8 +2233,10 @@ function App(){
   const wantKey=from&&to?[ptKey(from),ptKey(to),ptKey(via),mode,mode==='now'?'':date+'@'+timeMin,margin].join('|'):'';
   useEffect(()=>{
     // on the phone's pick map the choice may not be finished: search afterwards
-    if(!wantKey||wantKey===resultsKey||wantKey===errKey||picking)return;
-    const id=setTimeout(()=>runPlan(from,to,via),250);
+    // Searching waits for the Søk button. Only a shared link and a tap on a
+    // saved trip search by themselves: each is one deliberate choice of a trip.
+    if(!autoGo.current||!wantKey||wantKey===resultsKey||wantKey===errKey||picking)return;
+    const id=setTimeout(()=>{autoGo.current=false;runPlan(from,to,via);},250);
     return()=>clearTimeout(id);
   },[wantKey,resultsKey,errKey,picking]);
 
@@ -2321,6 +2330,7 @@ function App(){
         geoSeq.current++;setFrom(data.from);setFromText(data.from.name);
         setTo(data.to);setToText(data.to.name);
         setVia(null);setViaText('');setShowVia(false);
+        autoGo.current=true;
         break;}
       case 'toggleFav':{
         setRecents(prev=>{
@@ -2346,7 +2356,7 @@ function App(){
         break;}
       case 'margin': setMargin(data);break;
       case 'preset': setMargin(data);break;
-      case 'findRoute': runPlan(from,to,via);break;
+      case 'findRoute': if(from&&to){autoGo.current=false;runPlan(from,to,via);}break;
       case 'openTrip': setSelIdx(data);setSelectedFerry(0);setSheetOpen(false);setScreen('results');if(from&&to)addRecent(from,to);break;
       case 'selAlt': setSelIdx(data);setSelectedFerry(0);setSheetOpen(false);break;
       case 'sheet': setSheetOpen(!!data);break;

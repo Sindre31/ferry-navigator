@@ -1,5 +1,5 @@
-// Shared steps for the browser tests: the search screen plans by itself
-// (no button), lists trip suggestions, and a tap opens one.
+// Shared steps for the browser tests: the search screen searches when Søk
+// ([data-search]) is pressed, lists trip suggestions, and a tap opens one.
 // the trip page shows the departure time in [data-leave]
 const detailShown = () => !!document.querySelector('[data-leave]');
 
@@ -7,6 +7,10 @@ const detailShown = () => !!document.querySelector('[data-leave]');
 export async function trips(p, timeout = 20000) {
   await p.waitForFunction(() => {
     if (document.querySelector('[data-error]')) return true;
+    // nothing is searched before Søk is pressed
+    const b = document.querySelector('[data-search]:not([data-busy])');
+    const l = document.querySelector('[data-trips]');
+    if (b && l && l.dataset.state === 'pending') b.click();
     const e = document.querySelector('[data-trips]');
     return e && e.dataset.state === 'ok';
   }, null, { timeout });
